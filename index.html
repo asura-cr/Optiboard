@@ -16,7 +16,11 @@
         const canvas = document.getElementById('board');
         const ctx = canvas.getContext('2d');
 
-        const mirror = { x: 1000, y: 450, radius: 400 };
+        const items = [
+            { type: "mirror", subtype: "concave", x: 1000, y: 450, radius: 400 },
+            { type: "mirror", subtype: "convex", x: 1000, y: 850, radius: 400 }
+
+        ]
         let dragging = false;
 
         function drawArcFromMidpoint(ctx, arcMidX, arcMidY, radius, midAngle, sweepAngle) {
@@ -48,83 +52,98 @@
 
         }
 
+        function drawItem(item) {
+            if (item.subtype == 'concave') {
+                // Principal Axis 
+                ctx.strokeStyle = '#00000080';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, item.y);
+                ctx.lineTo(canvas.width, item.y);
+                ctx.stroke();
 
-        function drawConcaveMirror() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            // Principal Axis 
-            ctx.strokeStyle = '#00000080';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(0, mirror.y);
-            ctx.lineTo(canvas.width, mirror.y);
-            ctx.stroke();
+                // Focal point 
+                ctx.fillStyle = "#000000"
+                ctx.font = "24px Arial";
+                marker(item.x - (item.radius / 2), item.y, 'F')
 
-            // Focal point 
-            ctx.fillStyle = "#000000"
-            ctx.font = "24px Arial";
-            marker(mirror.x - (mirror.radius / 2), mirror.y, 'F')
+                // Centre of Curvature
+                marker(item.x - item.radius, item.y, 'C')
 
-            // Centre of Curvature
-            marker(mirror.x - mirror.radius, mirror.y, 'C')
+                // Pole
+                marker(item.x, item.y, 'P')
 
-            // Pole
-            marker(mirror.x, mirror.y, 'P')
+                // Concave Mirror
+                drawArcFromMidpoint(ctx, item.x, item.y, item.radius, 0, 1);
+                ctx.stroke();
 
-            // Concave Mirror
-            drawArcFromMidpoint(ctx, mirror.x, mirror.y, mirror.radius, 0, 1);
-            ctx.stroke();
+            } else if (item.subtype == 'convex') {
+                // Principal Axis 
+                ctx.strokeStyle = '#00000080';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, item.y);
+                ctx.lineTo(canvas.width, item.y);
+                ctx.stroke();
 
+                // Focal point 
+                ctx.fillStyle = "#000000"
+                ctx.font = "24px Arial";
+                marker(item.x + (item.radius / 2), item.y, 'F')
+
+                // Centre of Curvature
+                marker(item.x + item.radius, item.y, 'C')
+
+                // Pole
+                marker(item.x, item.y, 'P')
+
+                // Convex Mirror
+                drawArcFromMidpoint(ctx, item.x, item.y, item.radius, Math.PI, 1);
+                ctx.stroke();
+
+            }
         }
 
-        function drawConvexMirror() {
+        function draw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            // Principal Axis 
-            ctx.strokeStyle = '#00000080';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(0, mirror.y);
-            ctx.lineTo(canvas.width, mirror.y);
-            ctx.stroke();
-
-            // Focal point 
-            ctx.fillStyle = "#000000"
-            ctx.font = "24px Arial";
-            marker(mirror.x + (mirror.radius / 2), mirror.y, 'F')
-
-            // Centre of Curvature
-            marker(mirror.x + mirror.radius, mirror.y, 'C')
-
-            // Pole
-            marker(mirror.x, mirror.y, 'P')
-
-            // Convex Mirror
-            drawArcFromMidpoint(ctx, mirror.x, mirror.y, mirror.radius, Math.PI, 1);
-            ctx.stroke();
-
+            for (let i = 0; i < items.length; i++) {
+                drawItem(items[i])
+            }
         }
+
 
         function mousePos(e) {
             const r = canvas.getBoundingClientRect();
-            return { x: e.clientX - r.left, y: e.clientY - r.top};
+            return { x: e.clientX - r.left, y: e.clientY - r.top };
         }
+
+        let activeItem = null;
 
         canvas.addEventListener('mousedown', e => {
             const m = mousePos(e);
-            if (Math.abs(m.x-mirror.x)<40 && Math.abs(m.y-mirror.y)<200) dragging=true;
-
+            for (const item of items) {
+                if (Math.abs(m.x - item.x) < 40 && Math.abs(m.y - item.y) < 200) {
+                    activeItem = item;
+                    dragging = true;
+                    break;
+                }
+            }
         });
 
         canvas.addEventListener('mousemove', e => {
-            if (!dragging) return;
+            if (!dragging || !activeItem) return;
             const m = mousePos(e);
-            mirror.x=m.x;
-            mirror.y=m.y;
-            drawConcaveMirror();
+            activeItem.x = m.x;
+            activeItem.y = m.y;
+            draw();
         });
 
-        window.addEventListener('mouseup', () => dragging => false)
+        window.addEventListener('mouseup', () => {
+            dragging = false;
+            activeItem = null;
+        })
 
-        drawConvexMirror();
+        draw();
 
 
 
