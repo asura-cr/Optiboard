@@ -13,6 +13,11 @@
     <script>
         /** @type {HTMLCanvasElement} */
 
+        const canvas = document.getElementById('board');
+        const ctx = canvas.getContext('2d');
+
+        const mirror = { x: 1000, y: 450, radius: 400 };
+
         function drawArcFromMidpoint(ctx, arcMidX, arcMidY, radius, midAngle, sweepAngle) {
             // 1. Step backward from the arc's midpoint by 'radius' to find the circle's center
             const centerX = arcMidX - radius * Math.cos(midAngle);
@@ -27,49 +32,48 @@
             ctx.stroke();
         }
 
-        const canvas = document.getElementById('board');
-        const ctx = canvas.getContext('2d');
 
         ctx.strokeStyle = 'red';
         ctx.lineWidth = 3;
         ctx.fillStyle = 'blue';
 
-        // Principal Axis 
-        ctx.moveTo(0, 450);
-        ctx.strokeStyle = '#00000080';
-        ctx.lineWidth = 1;
-        ctx.lineTo(2000, 450);
-        ctx.stroke();
 
-        // Vertical line for the concave mirror or lens  (not needed rn)
-        // ctx.moveTo(1000, 450);
-        // ctx.lineTo(1000, 250);
+        function drawConcaveMirror() {
+            // Principal Axis 
+            ctx.moveTo(0, mirror.y);
+            ctx.strokeStyle = '#00000080';
+            ctx.lineWidth = 1;
+            ctx.lineTo(canvas.width, mirror.y);
+            ctx.stroke();
 
-        // Focal point 
-        ctx.moveTo(800, 470);
-        ctx.lineTo(800, 430)
-        ctx.fillStyle = "#000000"
-        ctx.font = "24px Arial";
-        ctx.fillText('F', 795, 490);
-        ctx.stroke();
+            // Focal point 
+            ctx.moveTo(mirror.x-200, mirror.y+ 20);
+            ctx.lineTo(mirror.x-200, mirror.y - 20);
+            ctx.fillStyle = "#000000"
+            ctx.font = "24px Arial";
+            ctx.fillText('F', mirror.x-205, mirror.y+40);
+            ctx.stroke();
 
-        // Centre of Curvature
-        ctx.moveTo(600, 470);
-        ctx.lineTo(600, 430);
-        ctx.fillText('C', 595, 490);
-        ctx.stroke();
+            // Centre of Curvature
+            ctx.moveTo(mirror.x - 400, mirror.y + 20);
+            ctx.lineTo(mirror.x-400,mirror.y -20);
+            ctx.fillText('C', mirror.x-405, mirror.y+40);
+            ctx.stroke();
 
-        // Pole
-        ctx.moveTo(1000, 470);
-        ctx.lineTo(1000, 430);
-        ctx.fillText('P', 1000, 490)
-        ctx.stroke();
-        // Concave Mirror
-        ctx.moveTo(1000, 450);
-        drawArcFromMidpoint(ctx, 1000, 450, 400, 0, 1);
+            // Pole
+            ctx.moveTo(mirror.x, mirror.y+20);
+            ctx.lineTo(mirror.x, mirror.y-20);
+            ctx.fillText('P',mirror.x ,mirror.y +40)
+            ctx.stroke();
 
+            // Concave Mirror
+            drawArcFromMidpoint(ctx, mirror.x, mirror.y, mirror.radius, 0, 1);
+            ctx.stroke();
 
-        ctx.stroke();
+        }
+
+        drawConcaveMirror();
+
 
 
 
