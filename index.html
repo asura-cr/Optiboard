@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Optiboard</title>
+</head>
+
+<body>
     <canvas id="board" height="900" width="2000" style="background:white; border:1px solid black"></canvas>
 
     <script>
@@ -30,15 +33,6 @@
         ctx.strokeStyle = 'red';
         ctx.lineWidth = 3;
         ctx.fillStyle = 'blue';
-        ctx.fillText('F', 100, 100)
-
-        ctx.beginPath();
-        ctx.moveTo(20, 50);
-        ctx.lineTo(30, 60);
-        ctx.lineTo(40, 70);
-        ctx.stroke();
-        ctx.arc(200, 200, 5, 0, 7);
-        ctx.fill();
 
         // Principal Axis 
         ctx.moveTo(0, 450);
@@ -66,13 +60,13 @@
         ctx.stroke();
 
         // Pole
-        ctx.moveTo(1000,470);
-        ctx.lineTo(1000,430);
-        ctx.fillText('P',1000,490)
+        ctx.moveTo(1000, 470);
+        ctx.lineTo(1000, 430);
+        ctx.fillText('P', 1000, 490)
         ctx.stroke();
         // Concave Mirror
         ctx.moveTo(1000, 450);
-        drawArcFromMidpoint(ctx,1000, 450, 400, 0, 1);
+        drawArcFromMidpoint(ctx, 1000, 450, 400, 0, 1);
 
 
         ctx.stroke();
@@ -80,9 +74,6 @@
 
 
     </script>
-</head>
-
-<body>
 
 </body>
 
