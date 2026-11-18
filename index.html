@@ -17,6 +17,7 @@
         const ctx = canvas.getContext('2d');
 
         const mirror = { x: 1000, y: 450, radius: 400 };
+        let dragging = false;
 
         function drawArcFromMidpoint(ctx, arcMidX, arcMidY, radius, midAngle, sweepAngle) {
             // 1. Step backward from the arc's midpoint by 'radius' to find the circle's center
@@ -36,20 +37,20 @@
         ctx.strokeStyle = 'red';
         ctx.lineWidth = 3;
         ctx.fillStyle = 'blue';
+        ctx.font = "24px Arial";
 
-        function marker(x,y,name){
+        function marker(x, y, name) {
             ctx.beginPath();
-            ctx.font = "24px Arial";
-            ctx.fillText(name,x - 5,y +45);
-            ctx.moveTo(x,y- 20);
-            ctx.lineTo(x,y+20)
+            ctx.fillText(name, x - 5, y + 45);
+            ctx.moveTo(x, y - 20);
+            ctx.lineTo(x, y + 20)
             ctx.stroke();
-            
+
         }
 
 
         function drawConcaveMirror() {
-            ctx.clearRect(0,0,canvas.width,canvas.height);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             // Principal Axis 
             ctx.strokeStyle = '#00000080';
             ctx.lineWidth = 1;
@@ -61,19 +62,40 @@
             // Focal point 
             ctx.fillStyle = "#000000"
             ctx.font = "24px Arial";
-            marker(mirror.x - (mirror.radius/2),mirror.y,'F')
+            marker(mirror.x - (mirror.radius / 2), mirror.y, 'F')
 
             // Centre of Curvature
-            marker(mirror.x - mirror.radius,mirror.y,'C')
+            marker(mirror.x - mirror.radius, mirror.y, 'C')
 
             // Pole
-            marker(mirror.x,mirror.y,'P')
+            marker(mirror.x, mirror.y, 'P')
 
             // Concave Mirror
             drawArcFromMidpoint(ctx, mirror.x, mirror.y, mirror.radius, 0, 1);
             ctx.stroke();
 
         }
+
+        function mousePos(e) {
+            const r = canvas.getBoundingClientRect();
+            return { x: e.clientX - r.left, y: e.clientY - r.top};
+        }
+
+        canvas.addEventListener('mousedown', e => {
+            const m = mousePos(e);
+            if (Math.abs(m.x-mirror.x)<40 && Math.abs(m.y-mirror.y)<200) dragging=true;
+
+        });
+
+        canvas.addEventListener('mousemove', e => {
+            if (!dragging) return;
+            const m = mousePos(e);
+            mirror.x=m.x;
+            mirror.y=m.y;
+            drawConcaveMirror();
+        });
+
+        window.addEventListener('mouseup', () => dragging => false)
 
         drawConcaveMirror();
 
