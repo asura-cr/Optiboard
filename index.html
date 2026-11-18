@@ -76,6 +76,33 @@
 
         }
 
+        function drawConvexMirror() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Principal Axis 
+            ctx.strokeStyle = '#00000080';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, mirror.y);
+            ctx.lineTo(canvas.width, mirror.y);
+            ctx.stroke();
+
+            // Focal point 
+            ctx.fillStyle = "#000000"
+            ctx.font = "24px Arial";
+            marker(mirror.x + (mirror.radius / 2), mirror.y, 'F')
+
+            // Centre of Curvature
+            marker(mirror.x + mirror.radius, mirror.y, 'C')
+
+            // Pole
+            marker(mirror.x, mirror.y, 'P')
+
+            // Convex Mirror
+            drawArcFromMidpoint(ctx, mirror.x, mirror.y, mirror.radius, Math.PI, 1);
+            ctx.stroke();
+
+        }
+
         function mousePos(e) {
             const r = canvas.getBoundingClientRect();
             return { x: e.clientX - r.left, y: e.clientY - r.top};
@@ -97,7 +124,7 @@
 
         window.addEventListener('mouseup', () => dragging => false)
 
-        drawConcaveMirror();
+        drawConvexMirror();
 
 
 
