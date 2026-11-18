@@ -37,35 +37,37 @@
         ctx.lineWidth = 3;
         ctx.fillStyle = 'blue';
 
+        function marker(x,y,name){
+            ctx.beginPath();
+            ctx.font = "24px Arial";
+            ctx.fillText(name,x - 5,y +45);
+            ctx.moveTo(x,y- 20);
+            ctx.lineTo(x,y+20)
+            ctx.stroke();
+            
+        }
+
 
         function drawConcaveMirror() {
             ctx.clearRect(0,0,canvas.width,canvas.height);
             // Principal Axis 
-            ctx.moveTo(0, mirror.y);
             ctx.strokeStyle = '#00000080';
             ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, mirror.y);
             ctx.lineTo(canvas.width, mirror.y);
             ctx.stroke();
 
             // Focal point 
-            ctx.moveTo(mirror.x-200, mirror.y+ 20);
-            ctx.lineTo(mirror.x-200, mirror.y - 20);
             ctx.fillStyle = "#000000"
             ctx.font = "24px Arial";
-            ctx.fillText('F', mirror.x-205, mirror.y+40);
-            ctx.stroke();
+            marker(mirror.x - (mirror.radius/2),mirror.y,'F')
 
             // Centre of Curvature
-            ctx.moveTo(mirror.x - 400, mirror.y + 20);
-            ctx.lineTo(mirror.x-400,mirror.y -20);
-            ctx.fillText('C', mirror.x-405, mirror.y+40);
-            ctx.stroke();
+            marker(mirror.x - mirror.radius,mirror.y,'C')
 
             // Pole
-            ctx.moveTo(mirror.x, mirror.y+20);
-            ctx.lineTo(mirror.x, mirror.y-20);
-            ctx.fillText('P',mirror.x ,mirror.y +40)
-            ctx.stroke();
+            marker(mirror.x,mirror.y,'P')
 
             // Concave Mirror
             drawArcFromMidpoint(ctx, mirror.x, mirror.y, mirror.radius, 0, 1);
@@ -74,7 +76,6 @@
         }
 
         drawConcaveMirror();
-
 
 
 
