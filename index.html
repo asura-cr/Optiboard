@@ -6,9 +6,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Optiboard</title>
 </head>
+<style>
+    .tool {
+        padding: 10px;
+        margin-bottom: 8px;
+        background: white;
+        border: 2px dashed #999;
+        cursor: grab;
+        user-select: none;
+    }
+</style>
 
-<body>
-    <canvas id="board" height="900" width="2000" style="background:white; border:1px solid black"></canvas>
+<body style="margin:0; display: flex;">
+
+    <div style="width: 160px; padding: 10px; background: #f3f3f3;">
+        <div class="tool" data-kind="concave">Concave Mirror</div>
+        <div class="tool" data-kind="convex">Convex Mirror</div>
+        <div class="tool" data-kind="ray"> Light Ray</div>
+    </div>
+
+    <div style="flex:1; overflow: auto;">
+        <canvas id="board" height="900" width="2000" style="background:white; border:1px solid black"></canvas>
+    </div>
+
 
     <script>
         /** @type {HTMLCanvasElement} */
@@ -17,10 +37,6 @@
         const ctx = canvas.getContext('2d');
 
         const items = [
-            { type: "mirror", subtype: "concave", x: 1000, y: 450, radius: 400 },
-            { type: "mirror", subtype: "convex", x: 1000, y: 850, radius: 400 },
-            { type: "ray", "x": 200, "y": 300, "angle": 0, "length": 400 }
-
         ]
 
         function drawArcFromMidpoint(ctx, arcMidX, arcMidY, radius, midAngle, sweepAngle) {
@@ -43,13 +59,20 @@
         ctx.fillStyle = 'blue';
         ctx.font = "24px Arial";
 
-        function marker(x, y, name) {
+        function marker(x, y, name, s) {
+            ctx.font = (24 * s) + "px Arial";
             ctx.beginPath();
-            ctx.fillText(name, x - 5, y + 45);
-            ctx.moveTo(x, y - 20);
-            ctx.lineTo(x, y + 20)
+            ctx.fillText(name, x - 5 * s, y + 45 * s);
+            ctx.moveTo(x, y - 20 * s);
+            ctx.lineTo(x, y + 20 * s);
             ctx.stroke();
 
+        }
+
+        function createItem(kind, x, y) {
+            if (kind == 'concave') return { type: 'mirror', subtype: 'concave', x, y, radius: 300 };
+            if (kind == 'convex') return { type: 'mirror', subtype: 'convex', x, y, radius: 300 };
+            if (kind == 'ray') return { type: 'ray', x, y, angle: 0, length: 300 };
         }
 
         function arrowhead(x, y, angle) {
@@ -69,25 +92,29 @@
         }
 
         function drawItem(item) {
+            const s = Math.max(0.4, item.radius / 400);
             if (item.subtype == 'concave') {
+                const pad = 150 * s;
+
                 // Principal Axis 
+
                 ctx.strokeStyle = '#00000080';
                 ctx.lineWidth = 1;
                 ctx.beginPath();
-                ctx.moveTo(0, item.y);
-                ctx.lineTo(canvas.width, item.y);
+                ctx.moveTo(item.x - item.radius - pad, item.y);
+                ctx.lineTo(item.x + pad, item.y);
                 ctx.stroke();
 
                 // Focal point 
                 ctx.fillStyle = "#000000"
                 ctx.font = "24px Arial";
-                marker(item.x - (item.radius / 2), item.y, 'F')
+                marker(item.x - (item.radius / 2), item.y, 'F', s)
 
                 // Centre of Curvature
-                marker(item.x - item.radius, item.y, 'C')
+                marker(item.x - item.radius, item.y, 'C', s)
 
                 // Pole
-                marker(item.x, item.y, 'P')
+                marker(item.x, item.y, 'P', s)
 
                 // Concave Mirror
                 drawArcFromMidpoint(ctx, item.x, item.y, item.radius, 0, 1);
@@ -98,20 +125,22 @@
                 ctx.strokeStyle = '#00000080';
                 ctx.lineWidth = 1;
                 ctx.beginPath();
-                ctx.moveTo(0, item.y);
-                ctx.lineTo(canvas.width, item.y);
+                const pad = 150 * s;
+                ctx.moveTo(item.x - pad*2 ,item.y);
+                ctx.lineTo(item.x + item.radius + pad, item.y);
                 ctx.stroke();
 
                 // Focal point 
-                ctx.fillStyle = "#000000"
-                ctx.font = "24px Arial";
-                marker(item.x + (item.radius / 2), item.y, 'F')
+                marker(item.x + (item.radius / 2), item.y, 'F', s)
+                ctx.stroke()
 
                 // Centre of Curvature
-                marker(item.x + item.radius, item.y, 'C')
+                marker(item.x + item.radius, item.y, 'C', s)
+                ctx.stroke()
 
                 // Pole
-                marker(item.x, item.y, 'P')
+                marker(item.x, item.y, 'P', s)
+                ctx.stroke()
 
                 // Convex Mirror
                 drawArcFromMidpoint(ctx, item.x, item.y, item.radius, Math.PI, 1);
@@ -141,6 +170,14 @@
             for (let i = 0; i < items.length; i++) {
                 drawItem(items[i])
             }
+
+            if (selected) {
+                ctx.strokeStyle = 'orange';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(selected.x, selected.y, 14, 0, 7);
+                ctx.stroke();
+            }
         }
 
 
@@ -151,49 +188,74 @@
 
         let activeItem = null;
         let part = null;
+        let selected = null;
+        let placing = null;
+
+        for (const tool of document.querySelectorAll('.tool')) {
+            tool.addEventListener('mousedown', () => { placing = tool.dataset.kind });
+        }
+
+        function findHitbox(m) {
+            for (const item of items) {
+                if (item.type !== 'ray') continue;
+                const t = tip(item);
+                if (Math.hypot(m.x - t.x, m.y - t.y) < 15) return { item, part: 'tip' };
+                if (Math.hypot(m.x - item.x, m.y - item.y) < 15) return { item, part: 'body' };
+            }
+            for (const item of items) {
+                if (item.type !== 'mirror') continue;
+                const dir = item.subtype === 'concave' ? -1 : 1;
+                const cx = item.x + dir * item.radius;
+                if (Math.hypot(m.x - cx, m.y - item.y) < 15) return { item, part: 'resize' };
+                if (Math.abs(m.x - item.x) < 40 && Math.abs(m.y - item.y) < item.radius * 0.5) return { item, part: 'body' }
+            }
+            return null;
+        }
 
         canvas.addEventListener('mousedown', e => {
-            const m = mousePos(e);
-
-            for (const item of items) {
-                if (item.type !== "ray") continue;
-                const t = tip(item);
-                if (Math.hypot(m.x - t.x, m.y - t.y) < 15) { activeItem = item; part = 'tip'; return; }
-                if (Math.hypot(m.x - item.x, m.y - item.y) < 15) { activeItem = item; part = 'body'; return; }
-            }
-
-            for (const item of items) {
-                if (item.type === 'ray') continue;
-                if (Math.abs(m.x - item.x) < 40 && Math.abs(m.y - item.y) < 200) {
-                    activeItem = item;
-                    part = 'body';
-                    break;
-                }
-            }
-        });
+            const hitbox = findHitbox(mousePos(e));
+            if (hitbox) { activeItem = hitbox.item; part = hitbox.part; selected = hitbox.item; }
+            else selected = null;
+            draw();
+        })
 
         canvas.addEventListener('mousemove', e => {
             if (!activeItem) return;
             const m = mousePos(e);
-            if (part == "tip") {
-                activeItem.angle = Math.atan2(m.y - activeItem.y, m.x - activeItem.x);
-                activeItem.length = Math.hypot(m.x - activeItem.x, m.y - activeItem.y);
+            if (part === 'tip') {
+                activeItem.angle = Math.atan2(m.y - activeItem.y, m.x - activeItem.x)
+                activeItem.length = Math.hypot(m.x - activeItem.x, m.y - activeItem.y)
+            } else if (part === 'resize') {
+                activeItem.radius = Math.max(100, Math.abs(m.x - activeItem.x));
             } else {
                 activeItem.x = m.x;
                 activeItem.y = m.y;
             }
+            draw()
+        })
 
-            draw();
-        });
-
-        window.addEventListener('mouseup', () => {
+        window.addEventListener('mouseup', e => {
+            if (placing) {
+                const m = mousePos(e)
+                if (m.x >= 0 && m.y >= 0 && m.x <= canvas.width && m.y <= canvas.height) {
+                    const item = createItem(placing, m.x, m.y);
+                    items.push(item);
+                    selected = item;
+                    draw();
+                }
+                placing = null;
+            }
             activeItem = null;
             part = null;
         })
 
-
-        draw();
-
+        window.addEventListener('keydown', e => {
+            if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
+                items.splice(items.indexOf(selected), 1);
+                selected = null;
+                draw();
+            }
+        })
 
 
     </script>
