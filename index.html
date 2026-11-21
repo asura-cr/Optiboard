@@ -18,7 +18,8 @@
 
         const items = [
             { type: "mirror", subtype: "concave", x: 1000, y: 450, radius: 400 },
-            { type: "mirror", subtype: "convex", x: 1000, y: 850, radius: 400 }
+            { type: "mirror", subtype: "convex", x: 1000, y: 850, radius: 400 },
+            {type:"ray","x":200,"y":300,tx:600,ty:300}
 
         ]
         let dragging = false;
@@ -101,6 +102,21 @@
                 drawArcFromMidpoint(ctx, item.x, item.y, item.radius, Math.PI, 1);
                 ctx.stroke();
 
+            } else if (item.type=="ray"){
+                ctx.strokeStyle = '#FF0000';
+                ctx.fillStyle= '#FF0000';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(item.x,item.y);
+                ctx.lineTo(item.tx,item.ty);
+                ctx.stroke();  
+                const angle = Math.atan2(item.ty - item.y, item.tx - item.x);
+                arrowhead(item.x,item.y,angle);
+
+                ctx.beginPath();
+                ctx.arc(item.x,item.y,6,0,7);
+                ctx.fill();    
+                
             }
         }
 
@@ -142,6 +158,15 @@
             dragging = false;
             activeItem = null;
         })
+
+        function arrowhead(x,y,angle){
+            ctx.beginPath();
+            ctx.moveTo(x,y);
+            ctx.lineTo(x - 15 * Math.cos(angle - 0.4), y - 15 * Math.sin(angle - 0.4));
+            ctx.lineTo(x - 15 * Math.cos(angle + 0.4), y - 15 * Math.sin(angle + 0.4));
+            ctx.closePath();
+            ctx.fill();
+        }
 
         draw();
 
