@@ -19,10 +19,9 @@
         const items = [
             { type: "mirror", subtype: "concave", x: 1000, y: 450, radius: 400 },
             { type: "mirror", subtype: "convex", x: 1000, y: 850, radius: 400 },
-            {type:"ray","x":200,"y":300,tx:600,ty:300}
+            { type: "ray", "x": 200, "y": 300, "angle": 0, "length": 400 }
 
         ]
-        let dragging = false;
 
         function drawArcFromMidpoint(ctx, arcMidX, arcMidY, radius, midAngle, sweepAngle) {
             // 1. Step backward from the arc's midpoint by 'radius' to find the circle's center
@@ -51,6 +50,22 @@
             ctx.lineTo(x, y + 20)
             ctx.stroke();
 
+        }
+
+        function arrowhead(x, y, angle) {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - 15 * Math.cos(angle - 0.4), y - 15 * Math.sin(angle - 0.4));
+            ctx.lineTo(x - 15 * Math.cos(angle + 0.4), y - 15 * Math.sin(angle + 0.4));
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function tip(ray) {
+            return {
+                x: ray.x + ray.length * Math.cos(ray.angle),
+                y: ray.y + ray.length * Math.sin(ray.angle)
+            }
         }
 
         function drawItem(item) {
@@ -102,21 +117,22 @@
                 drawArcFromMidpoint(ctx, item.x, item.y, item.radius, Math.PI, 1);
                 ctx.stroke();
 
-            } else if (item.type=="ray"){
+            } else if (item.type == "ray") {
                 ctx.strokeStyle = '#FF0000';
-                ctx.fillStyle= '#FF0000';
+                ctx.fillStyle = '#FF0000';
                 ctx.lineWidth = 1;
                 ctx.beginPath();
-                ctx.moveTo(item.x,item.y);
-                ctx.lineTo(item.tx,item.ty);
-                ctx.stroke();  
-                const angle = Math.atan2(item.ty - item.y, item.tx - item.x);
-                arrowhead(item.x,item.y,angle);
+                const t = tip(item);
+                ctx.moveTo(item.x, item.y);
+                ctx.lineTo(t.x, t.y);
+                ctx.stroke();
+                arrowhead(t.x, t.y, item.angle);
+
 
                 ctx.beginPath();
-                ctx.arc(item.x,item.y,6,0,7);
-                ctx.fill();    
-                
+                ctx.arc(item.x, item.y, 6, 0, 7);
+                ctx.fill();
+
             }
         }
 
@@ -134,39 +150,47 @@
         }
 
         let activeItem = null;
+        let part = null;
 
         canvas.addEventListener('mousedown', e => {
             const m = mousePos(e);
+
             for (const item of items) {
+                if (item.type !== "ray") continue;
+                const t = tip(item);
+                if (Math.hypot(m.x - t.x, m.y - t.y) < 15) { activeItem = item; part = 'tip'; return; }
+                if (Math.hypot(m.x - item.x, m.y - item.y) < 15) { activeItem = item; part = 'body'; return; }
+            }
+
+            for (const item of items) {
+                if (item.type === 'ray') continue;
                 if (Math.abs(m.x - item.x) < 40 && Math.abs(m.y - item.y) < 200) {
                     activeItem = item;
-                    dragging = true;
+                    part = 'body';
                     break;
                 }
             }
         });
 
         canvas.addEventListener('mousemove', e => {
-            if (!dragging || !activeItem) return;
+            if (!activeItem) return;
             const m = mousePos(e);
-            activeItem.x = m.x;
-            activeItem.y = m.y;
+            if (part == "tip") {
+                activeItem.angle = Math.atan2(m.y - activeItem.y, m.x - activeItem.x);
+                activeItem.length = Math.hypot(m.x - activeItem.x, m.y - activeItem.y);
+            } else {
+                activeItem.x = m.x;
+                activeItem.y = m.y;
+            }
+
             draw();
         });
 
         window.addEventListener('mouseup', () => {
-            dragging = false;
             activeItem = null;
+            part = null;
         })
 
-        function arrowhead(x,y,angle){
-            ctx.beginPath();
-            ctx.moveTo(x,y);
-            ctx.lineTo(x - 15 * Math.cos(angle - 0.4), y - 15 * Math.sin(angle - 0.4));
-            ctx.lineTo(x - 15 * Math.cos(angle + 0.4), y - 15 * Math.sin(angle + 0.4));
-            ctx.closePath();
-            ctx.fill();
-        }
 
         draw();
 
