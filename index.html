@@ -14,11 +14,15 @@
         border: 2px dashed #999;
         cursor: grab;
         color: #000000;
-        border: 2px dashed #5c5c5c;
+        border: 2px solid #5c5c5c;
         border-radius: 12px;
         min-height: 28px;
         position: relative;
-        display: inline-block;
+        display: inline-flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: center;
+        justify-content: center;
         user-select: none;
         -webkit-tap-highlight-color: transparent;
     }
@@ -60,31 +64,97 @@
     }
 
     .dock-btn {
+        position: relative;
+        display: inline-flex;
+        flex-direction: column;
         padding: 10px 18px;
         font-size: 15px;
         background: white;
         border: 2px solid;
         border-radius: 12px;
         cursor: pointer;
+        gap: 4px;
+        align-items: center;
+        justify-content: center;
     }
 
     .dock-btn.active {
         background: #000;
         color: #fff;
     }
+
+    .dock-btn .chevron {
+        position: absolute;
+        top: 4px;
+        right: 8px;
+    }
 </style>
 
 <body style="margin:0; display: flex;">
 
     <div class="main-dock">
-        <button id="open-items" class="dock-btn" data-target="phytoolbar">Physics Items</button>
-        <button id="open-pens" class="dock-btn" data-target="pens">Pens</button>
+        <button id="open-items" class="dock-btn" data-target="phytoolbar">
+            <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m18 15-6-6-6 6" />
+            </svg>
+            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.5c4.5 5 4.5 14 0 19-4.5-5-4.5-14 0-19Z" />
+            </svg>
+            <span class="dock-label">
+                Items
+            </span>
+        </button>
+        <button id="open-pens" class="dock-btn" data-target="pens">
+            <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m18 15-6-6-6 6" />
+            </svg>
+            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path
+                    d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z" />
+                <path
+                    d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18" />
+                <path d="m2.3 2.3 7.286 7.286" />
+                <circle cx="11" cy="11" r="2" />
+            </svg>
+            <span>Pens</span>
+        </button>
+
+
     </div>
 
     <div id="phytoolbar" class="toolbar" hidden>
-        <div class="tool" data-kind="concave">Concave Mirror</div>
-        <div class="tool" data-kind="convex">Convex Mirror</div>
-        <div class="tool" data-kind="ray"> Light Ray</div>
+        <div class="tool" data-kind="concave">
+            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 3c5 5.5 5 12.5 0 18" />
+                <path d="m11.5 5.5 3-1.5" />
+                <path d="m12.8 9.8 3.2-1.2" />
+                <path d="m12.8 14.2 3.2 1.2" />
+                <path d="m11.5 18.5 3 1.5" />
+            </svg>
+            <span>Concave Mirror</span>
+
+        </div>
+        <div class="tool" data-kind="convex">
+            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3c-4.5 5.5-4.5 12.5 0 18h3c-4.5-5.5-4.5-12.5 0-18h-3Z" />
+            </svg>
+
+            <span> Convex Mirror</span>
+        </div>
+        <div class="tool" data-kind="ray">
+            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 18 21 6" />
+                <path d="m10 9.5 4.5-.5-1.5 4.2" />
+            </svg>
+            <span>Light Ray</span>
+        </div>
     </div>
 
     <div style="flex:1; overflow: auto;">
@@ -98,8 +168,8 @@
         const canvas = document.getElementById('board');
         const ctx = canvas.getContext('2d');
 
-        const items = [
-        ]
+        const items = []
+        const SWEEP = 1;
 
         function drawArcFromMidpoint(ctx, arcMidX, arcMidY, radius, midAngle, sweepAngle) {
             // 1. Step backward from the arc's midpoint by 'radius' to find the circle's center
@@ -242,6 +312,21 @@
             }
         }
 
+        function Hitmirror(mirror, sx, sy, dx, dy) {
+            const mid = mirror.subtype === 'concave' ? 0 : Math.PI
+            const cx = m.x - m.radius * Math.cos(mid);
+            const cy = m.y - m.radius * Math.sin(mid);
+
+            const fx = sx - cx;
+            const fy = sy - cy;
+            const b = dx * fx - dy * fy;
+            const c = fx * fx - fy * fy - mirror.radius * mirror.radius;
+            const disc = b * b - c
+            if (disc < 0) return null;
+
+            const s = Math.sqrt(disc);
+        }
+
 
         function mousePos(e) {
             const r = canvas.getBoundingClientRect();
@@ -252,6 +337,7 @@
         let part = null;
         let selected = null;
         let placing = null;
+
 
         for (const tool of document.querySelectorAll('.tool')) {
             tool.addEventListener('mousedown', () => { placing = tool.dataset.kind });
