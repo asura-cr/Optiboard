@@ -7,7 +7,8 @@
     <title>Optiboard</title>
 </head>
 <style>
-    .tool {
+    .tool,
+    .pen-tool {
         padding: 10px;
         margin-bottom: 8px;
         background: white;
@@ -63,7 +64,8 @@
         z-index: 10;
     }
 
-    .dock-btn {
+    .dock-btn,
+    .dock-action {
         position: relative;
         display: inline-flex;
         flex-direction: column;
@@ -87,6 +89,17 @@
         position: absolute;
         top: 4px;
         right: 8px;
+    }
+
+    #brush {
+        position: fixed;
+        pointer-events: none;
+        border: 2px solid #000;
+        border-radius: 50%;
+        box-sizing: border-box;
+        transform: translate(-50%, -50%);
+        display: none;
+        z-index: 15;
     }
 </style>
 
@@ -125,6 +138,7 @@
 
 
     </div>
+    <div id="brush"></div>
 
     <div id="phytoolbar" class="toolbar" hidden>
         <div class="tool" data-kind="concave">
@@ -155,6 +169,15 @@
             </svg>
             <span>Light Ray</span>
         </div>
+    </div>
+
+    <div id="pens" class="toolbar" hidden>
+        <div class="pen-tool" data-tool="pencil"><span>Pencil</span></div>
+        <div class="pen-tool" data-tool="highlighter"><span>Highlighter</span></div>
+        <div class="pen-tool" data-tool="eraser"><span>Eraser</span></div>
+        <input type="color" id="penColor" value="#000000">
+        <input type="range" id="penSize" min="1" max="20" value="3">
+        <button class="dock-action" id="clear-all">Clear All</button>
     </div>
 
     <div style="flex:1; overflow: auto;">
@@ -190,6 +213,8 @@
         ctx.lineWidth = 3;
         ctx.fillStyle = 'blue';
         ctx.font = "24px Arial";
+
+
 
         function marker(x, y, name, s) {
             ctx.font = (24 * s) + "px Arial";
@@ -285,6 +310,7 @@
                 ctx.beginPath();
                 const t = tip(item);
                 ctx.moveTo(item.x, item.y);
+
                 ctx.lineTo(t.x, t.y);
                 ctx.stroke();
                 arrowhead(t.x, t.y, item.angle);
@@ -294,6 +320,19 @@
                 ctx.arc(item.x, item.y, 6, 0, 7);
                 ctx.fill();
 
+            } else if (item.type == 'stroke') {
+                ctx.strokeStyle = item.color;
+                ctx.lineWidth = item.width;
+                ctx.globalAlpha = item.alpha;
+                ctx.lineCap = item.cap;
+                ctx.globalCompositeOperation = item.blend;
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(item.points[0].x, item.points[0].y);
+                for (const p of item.points) ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+                ctx.globalCompositeOperation = 'source-over';
             }
         }
 
@@ -337,7 +376,63 @@
         let part = null;
         let selected = null;
         let placing = null;
+        let mode = 'move';
 
+        const penTypes = {
+            pencil: { color: '#000000', size: 3, alpha: 1, blend: 'source-over', cap: 'round' },
+            highlighter: { color: '#ffe600', size: 20, alpha: 0.5, blend: 'multiply', cap: 'square' },
+            eraser: { color: '#ffffff', size: 10 }
+        }
+
+        function setMode(newMode) {
+            mode = newMode
+            canvas.style.cursor = (mode === 'move') ? 'default' : 'crosshair';
+            for (const t of document.querySelectorAll('.pen-tool')) {
+                t.classList.toggle('active', t.dataset.tool === mode);
+            }
+            if (mode != 'move') {
+                document.getElementById('penColor').value = penTypes[mode].color;
+                document.getElementById('penSize').value = penTypes[mode].size;
+            }
+        }
+
+        for (const t of document.querySelectorAll('.pen-tool')) {
+            t.addEventListener('click', () => setMode(mode === t.dataset.tool ? 'move' : t.dataset.tool));
+        }
+
+        document.getElementById('penColor').addEventListener('input', e => {
+            if (mode !== 'move') penTypes[mode].color = e.target.value;
+        })
+
+        document.getElementById('penSize').addEventListener('input', e => {
+            if (mode !== 'move') penTypes[mode].size = +e.target.value;
+        })
+
+        const brush = document.getElementById('brush');
+        let overCanvas = false;
+
+        function updateBrush() {
+            if (mode === 'move') {
+                brush.style.display = 'none';
+                canvas.style.cursor = 'default';
+                return;
+            }
+
+            const look = penTypes[mode]
+            const d = Math.max(6, mode === "eraser" ? look.size * 2 : look.size);
+            brush.style.width = d + 'px';
+            brush.style.height = d + 'px';
+            brush.style.background = (mode === 'eraser') ? 'transparent' : look.color + '33';
+            brush.style.display = overCanvas ? 'block' : 'none';
+            canvas.style.cursor = 'none';
+        }
+
+        canvas.addEventListener('mouseenter', () => { overCanvas = true, updateBrush(); });
+        canvas.addEventListener('mousleave', () => { overCanvas = false, updateBrush(); });
+        canvas.addEventListener('mousemove', e => {
+            brush.style.left = e.clientX + 'px';
+            brush.style.top = e.clientY + 'px';
+        });
 
         for (const tool of document.querySelectorAll('.tool')) {
             tool.addEventListener('mousedown', () => { placing = tool.dataset.kind });
@@ -361,6 +456,19 @@
         }
 
         canvas.addEventListener('mousedown', e => {
+            if (mode !== 'move') {
+                const m = mousePos(e);
+                const look = penTypes[mode];
+                const stroke = {
+                    type: 'stroke', points: [m], color: look.color, width: look.size, alpha: look.alpha, blend: look.blend, cap: look.cap
+                };
+                items.push(stroke);
+                activeItem = stroke;
+                part = 'draw';
+                selected = null;
+                draw();
+                return;
+            }
             const hitbox = findHitbox(mousePos(e));
             if (hitbox) { activeItem = hitbox.item; part = hitbox.part; selected = hitbox.item; }
             else selected = null;
@@ -370,6 +478,11 @@
         canvas.addEventListener('mousemove', e => {
             if (!activeItem) return;
             const m = mousePos(e);
+            if (part === 'draw') {
+                activeItem.points.push(m);
+                draw();
+                return;
+            }
             if (part === 'tip') {
                 activeItem.angle = Math.atan2(m.y - activeItem.y, m.x - activeItem.x)
                 activeItem.length = Math.hypot(m.x - activeItem.x, m.y - activeItem.y)
@@ -423,6 +536,13 @@
                 }
 
             })
+        });
+
+        document.getElementById('clear-all').addEventListener('click', () => {
+            if (!confirm('Clear the full board?')) return;
+            items.length = 0;
+            selected = null;
+            draw();
         });
 
 
