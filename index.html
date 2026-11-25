@@ -180,9 +180,7 @@
         <button class="dock-action" id="clear-all">Clear All</button>
     </div>
 
-    <div style="flex:1; overflow: auto;">
-        <canvas id="board" height="900" width="2000" style="background:white; border:1px solid black"></canvas>
-    </div>
+    <canvas id="board" style="display: block;background:#EBF0EC;"></canvas>
 
 
     <script>
@@ -190,6 +188,12 @@
 
         const canvas = document.getElementById('board');
         const ctx = canvas.getContext('2d');
+
+        const camera= {x:0,y:0};
+        let isPanning=false;
+        let panStart={x:0,y:0};
+
+        canvas.addEventListener('contextmenu', e => e.preventDefault());
 
         const items = []
         const SWEEP = 1;
@@ -337,7 +341,7 @@
                 ctx.fill();
 
                 if (hitMirror) {
-                    const midAngle= hitMirror.subtype==="concave" ? 0:Math.Pi;
+                    const midAngle= hitMirror.subtype==="concave" ? 0:Math.PI;
                     const cx = hitMirror.x - hitMirror.radius * Math.cos(midAngle);
                     const cy = hitMirror.y - hitMirror.radius * Math.sin(midAngle);
                     
@@ -374,8 +378,30 @@
             }
         }
 
+        function drawDotGrid() {
+            const spacing=30;
+            const dotRadius=1.2;
+            ctx.fillStyle="#30323450";
+
+            const startX= ((camera.x % spacing)+spacing)%spacing;
+            const startY= ((camera.y % spacing)+spacing)%spacing;
+
+            for (let x =startX; x<canvas.width; x+=spacing){
+                for (let y = startY; y<canvas.height; y+=spacing) {
+                    ctx.beginPath();
+                    ctx.arc(x,y,dotRadius,0,Math.PI*2);
+                    ctx.fill();
+                }
+            }
+        }
+
         function draw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawDotGrid();
+
+            ctx.save();
+            ctx.translate(camera.x,camera.y);
+
             for (let i = 0; i < items.length; i++) {
                 drawItem(items[i])
             }
@@ -387,7 +413,10 @@
                 ctx.arc(selected.x, selected.y, 14, 0, 7);
                 ctx.stroke();
             }
+
+            ctx.restore();
         }
+
 
         function intersectMirror(mirror, ray) {
             const midAngle = mirror.subtype === "concave" ? 0 : Math.PI;
@@ -435,7 +464,7 @@
 
         function mousePos(e) {
             const r = canvas.getBoundingClientRect();
-            return { x: e.clientX - r.left, y: e.clientY - r.top };
+            return { x: (e.clientX - r.left)-camera.x, y:( e.clientY - r.top) - camera.y };
         }
 
         let activeItem = null;
@@ -452,7 +481,7 @@
 
         function setMode(newMode) {
             mode = newMode
-            canvas.style.cursor = (mode === 'move') ? 'default' : 'crosshair';
+            canvas.style.cursor = (mode === 'move') ? 'grab' : 'crosshair';
             for (const t of document.querySelectorAll('.pen-tool')) {
                 t.classList.toggle('active', t.dataset.tool === mode);
             }
@@ -480,7 +509,7 @@
         function updateBrush() {
             if (mode === 'move') {
                 brush.style.display = 'none';
-                canvas.style.cursor = 'default';
+                canvas.style.cursor = 'grab';
                 return;
             }
 
@@ -522,6 +551,11 @@
         }
 
         canvas.addEventListener('mousedown', e => {
+            if (e.button===1 || e.button==2){
+                isPanning=true;
+                panStart = {x:e.clientX-camera.x,y:e.clientY-camera.y};
+                return;
+            }
             if (mode !== 'move') {
                 const m = mousePos(e);
                 const look = penTypes[mode];
@@ -536,12 +570,26 @@
                 return;
             }
             const hitbox = findHitbox(mousePos(e));
-            if (hitbox) { activeItem = hitbox.item; part = hitbox.part; selected = hitbox.item; }
-            else selected = null;
+            if (hitbox) { activeItem = hitbox.item; part = hitbox.part; selected = hitbox.item; draw(); return;}
+            selected = null;
+
+            isPanning=true;
+            panStart={x:e.clientX-camera.x,y:e.clientY-camera.y};
+            canvas.style.cursor="grabbing";
             draw();
-        })
+        });
 
         canvas.addEventListener('mousemove', e => {
+            if (isPanning){
+                camera.x=e.clientX-panStart.x;
+                camera.y=e.clientY-panStart.y;
+                draw();
+                return;
+            }
+            if (!activeItem &&mode==='move'){
+                const hover=findHitbox(mousePos(e));
+                canvas.style.cursor = hover? 'move':'grab';
+            }
             if (!activeItem) return;
             const m = mousePos(e);
             if (part === 'draw') {
@@ -559,15 +607,22 @@
                 activeItem.y = m.y;
             }
             draw()
+
         })
 
         window.addEventListener('mouseup', e => {
+            isPanning=false;
+            if (mode==='move'){
+                canvas.style.cursor='grab';
+            }
             if (placing) {
-                const m = mousePos(e)
-                if (m.x >= 0 && m.y >= 0 && m.x <= canvas.width && m.y <= canvas.height) {
-                    const item = createItem(placing, m.x, m.y);
+                const r = canvas.getBoundingClientRect();
+
+                if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >=r.top && e.clientY<=r.bottom){
+                    const m = mousePos(e);
+                    const item=createItem(placing,m.x,m.y);
                     items.push(item);
-                    selected = item;
+                    selected=item;
                     draw();
                 }
                 placing = null;
@@ -611,7 +666,16 @@
             draw();
         });
 
+        function resizeCanvas(){
+            canvas.width=window.innerWidth;
+            canvas.height=window.innerHeight;
+            draw();
+        }
+        window.addEventListener('resize',resizeCanvas);
+        resizeCanvas();
 
+    draw();
+    canvas.style.cursor = 'grab';
     </script>
 
 </body>
