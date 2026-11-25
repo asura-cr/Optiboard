@@ -307,21 +307,56 @@
                 ctx.strokeStyle = '#FF0000';
                 ctx.fillStyle = '#FF0000';
                 ctx.lineWidth = 1;
+
+                let closestT=item.length;
+                let hitMirror= null;
+
+                for (const m of items) {
+                    const t = m.type=== "mirror" ? intersectMirror(m,item) : null;
+                    if (t!=null && t<closestT) {
+                        closestT=t;
+                        hitMirror=m;
+                    }
+                }
+
+                const endX= item.x + closestT* Math.cos(item.angle);
+                const endY= item.y +closestT*Math.sin(item.angle);
+                
                 ctx.beginPath();
                 const t = tip(item);
                 ctx.moveTo(item.x, item.y);
-
-                ctx.lineTo(t.x, t.y);
+                ctx.lineTo(endX, endY);
                 ctx.stroke();
-                let cx = (t.x + item.x) / 2;
-                let cy = (t.y + item.y) / 2;
-                arrowhead(cx, cy, item.angle);
-                arrowhead(t.x, t.y, item.angle);
+
+                arrowhead(((endX + item.x) / 2), ((endY + item.y) / 2), item.angle);
+                arrowhead(endX,endY, item.angle);
 
 
                 ctx.beginPath();
                 ctx.arc(item.x, item.y, 6, 0, 7);
                 ctx.fill();
+
+                if (hitMirror) {
+                    const midAngle= hitMirror.subtype==="concave" ? 0:Math.Pi;
+                    const cx = hitMirror.x - hitMirror.radius * Math.cos(midAngle);
+                    const cy = hitMirror.y - hitMirror.radius * Math.sin(midAngle);
+                    
+                    const normal = Math.atan2(endY-cy,endX-cx);
+                    const reflectedAngle= 2 * normal - item.angle -Math.PI;
+
+                    const reflectedLength=300;
+                    const reflectedEndx= endX+ reflectedLength * Math.cos(reflectedAngle);
+                    const reflectedEndy= endY+reflectedLength*Math.sin(reflectedAngle);
+
+                    ctx.beginPath();
+                    ctx.moveTo(endX,endY);
+                    ctx.lineTo(reflectedEndx,reflectedEndy);
+                    ctx.stroke();
+
+                    arrowhead(((endX + reflectedEndx) / 2), ((endY + reflectedEndy) / 2), reflectedAngle);
+                    arrowhead(reflectedEndx,reflectedEndy, reflectedAngle);
+
+                }
 
             } else if (item.type == 'stroke') {
                 ctx.strokeStyle = item.color;
