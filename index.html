@@ -313,6 +313,9 @@
 
                 ctx.lineTo(t.x, t.y);
                 ctx.stroke();
+                let cx = (t.x + item.x) / 2;
+                let cy = (t.y + item.y) / 2;
+                arrowhead(cx, cy, item.angle);
                 arrowhead(t.x, t.y, item.angle);
 
 
@@ -351,19 +354,47 @@
             }
         }
 
-        function Hitmirror(mirror, sx, sy, dx, dy) {
-            const mid = mirror.subtype === 'concave' ? 0 : Math.PI
-            const cx = m.x - m.radius * Math.cos(mid);
-            const cy = m.y - m.radius * Math.sin(mid);
+        function intersectMirror(mirror, ray) {
+            const midAngle = mirror.subtype === "concave" ? 0 : Math.PI;
+            const cx = mirror.x - mirror.radius * Math.cos(midAngle);
+            const cy = mirror.y - mirror.radius * Math.sin(midAngle);
+            const dx = Math.cos(ray.angle);
+            const dy = Math.sin(ray.angle);
+            const fx = ray.x - cx;
+            const fy = ray.y - cy;
 
-            const fx = sx - cx;
-            const fy = sy - cy;
-            const b = dx * fx - dy * fy;
-            const c = fx * fx - fy * fy - mirror.radius * mirror.radius;
-            const disc = b * b - c
-            if (disc < 0) return null;
+            const c = fx * fx + fy * fy - mirror.radius * mirror.radius;
+            const b = 2 * (fx * dx + fy * dy);
+            const discriminant = b * b - 4 * c
 
-            const s = Math.sqrt(disc);
+            if (discriminant < 0) { return null; }
+
+            const sdisc = Math.sqrt(discriminant);
+            const t1 = (-b - sdisc) / 2;
+            const t2 = (-b + sdisc) / 2;
+
+            for (const t of [t1, t2]) {
+
+                if (t < 0.1 || t > ray.length) continue;
+
+
+                const hitX = ray.x + t * dx;
+                const hitY = ray.y + t * dy;
+                const hitAngle = Math.atan2(hitY - cy, hitX - cx);
+
+                let diff = hitAngle - midAngle;
+
+                if (diff > Math.PI) {
+                    diff = diff - Math.PI * 2;
+                } else if (diff < -Math.PI) {
+                    diff = diff + Math.PI * 2;
+                }
+
+                if (Math.abs(diff) <= SWEEP / 2) { return t; }
+            }
+
+            return null;
+
         }
 
 
@@ -428,7 +459,7 @@
         }
 
         canvas.addEventListener('mouseenter', () => { overCanvas = true, updateBrush(); });
-        canvas.addEventListener('mousleave', () => { overCanvas = false, updateBrush(); });
+        canvas.addEventListener('mouseleave', () => { overCanvas = false, updateBrush(); });
         canvas.addEventListener('mousemove', e => {
             brush.style.left = e.clientX + 'px';
             brush.style.top = e.clientY + 'px';
