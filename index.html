@@ -854,6 +854,8 @@
 
         const canvas = document.getElementById('board');
         const ctx = canvas.getContext('2d');
+        const inkCanvas = document.createElement('canvas');
+        const inkCtx = inkCanvas.getContext('2d');
 
         const camera = { x: 0, y: 0 };
         let isPanning = false;
@@ -1029,18 +1031,18 @@
                 }
 
             } else if (item.type == 'stroke') {
-                ctx.strokeStyle = item.color;
-                ctx.lineWidth = item.width;
-                ctx.globalAlpha = item.alpha;
-                ctx.lineCap = item.cap;
-                ctx.globalCompositeOperation = item.blend;
-                ctx.lineJoin = 'round';
-                ctx.beginPath();
-                ctx.moveTo(item.points[0].x, item.points[0].y);
-                for (const p of item.points) ctx.lineTo(p.x, p.y);
-                ctx.stroke();
-                ctx.globalAlpha = 1;
-                ctx.globalCompositeOperation = 'source-over';
+                inkCtx.strokeStyle = item.color;
+                inkCtx.lineWidth = item.width;
+                inkCtx.globalAlpha = item.alpha;
+                inkCtx.lineCap = item.cap;
+                inkCtx.globalCompositeOperation = item.blend;
+                inkCtx.lineJoin = 'round';
+                inkCtx.beginPath();
+                inkCtx.moveTo(item.points[0].x, item.points[0].y);
+                for (const p of item.points) inkCtx.lineTo(p.x, p.y);
+                inkCtx.stroke();
+                inkCtx.globalAlpha = 1;
+                inkCtx.globalCompositeOperation = 'source-over';
             }
         }
 
@@ -1063,24 +1065,35 @@
 
         function draw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+            inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+
             drawDotGrid();
 
             ctx.save();
             ctx.translate(camera.x, camera.y);
 
+            inkCtx.save();
+            inkCtx.translate(camera.x, camera.y);
+
             for (let i = 0; i < items.length; i++) {
                 drawItem(items[i])
             }
 
+            inkCtx.restore();
+            ctx.restore();
+
+            ctx.drawImage(inkCanvas, 0, 0);
+
             if (selected) {
+                ctx.save();
+                ctx.translate(camera.x, camera.y);
                 ctx.strokeStyle = 'orange';
                 ctx.lineWidth = 3;
                 ctx.beginPath();
                 ctx.arc(selected.x, selected.y, 14, 0, 7);
                 ctx.stroke();
+                ctx.restore();
             }
-
-            ctx.restore();
         }
 
 
@@ -1144,7 +1157,7 @@
         const penTypes = {
             pencil: { color: '#000000', size: 3, alpha: 1, blend: 'source-over', cap: 'round' },
             highlighter: { color: '#D7AFFDFF', size: 20, alpha: 0.5, blend: 'multiply', cap: 'square' },
-            eraser: { color: '#EBF0EC', size: 10 }
+            eraser: { color: '#EBF0EC', size: 10, alpha: 1, blend: 'destination-out', cap: 'round' }
         }
 
         const isPen = () => mode in penTypes;
@@ -1174,7 +1187,7 @@
             restCursor();
             updateBrush();
 
-            colorTrigger.style.display= (mode==='eraser')? 'none':'block'
+            colorTrigger.style.display = (mode === 'eraser') ? 'none' : 'block'
         }
         for (const t of document.querySelectorAll('.pen-tool')) {
             t.addEventListener('click', () => setMode(mode === t.dataset.tool ? 'select' : t.dataset.tool));
@@ -1284,7 +1297,17 @@
             if (!activeItem) return;
             const m = mousePos(e);
             if (part === 'draw') {
-                activeItem.points.push(m);
+                if (e.shiftKey) {
+                    const start = activeItem.points[0];
+                    const dx = m.x - start.x;
+                    const dy = m.y - start.y;
+                    const dist = Math.hypot(dx, dy);
+                    const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+
+                    activeItem.points = [start, { x: start.x + dist * Math.cos(angle), y: start.y + dist * Math.sin(angle) }];
+                } else {
+                    activeItem.points.push(m);
+                }
                 draw();
                 return;
             }
@@ -1413,8 +1436,8 @@
         });
 
         function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
+            canvas.width = inkCanvas.width = window.innerWidth;
+            canvas.height = inkCanvas.height = window.innerHeight;
             draw();
         }
         window.addEventListener('resize', resizeCanvas);
