@@ -7,21 +7,61 @@
     <title>Optiboard</title>
 </head>
 <style>
+    :root {
+        --buttonDefaultBackground: #fff;
+        --borderRadius: 8px;
+        --boxShadow: 0 0 2px #0000001a, 0 4px 8px #00000021;
+        --iconButtonSize: 40px;
+        --toolsDockBorder: none;
+        --zIndexChrome: 100;
+
+        --hoverBg: #f0f0f0;
+        --activeBg: #e0e0e0;
+        --selectedBg: #ebebeb;
+        --selectetedOutline: 1px solid #1f1f1f;
+    }
+
+    html,
+    body {
+        height: 100%;
+        margin: 0;
+    }
+
+    body {
+        display: grid;
+        place-items: center;
+        background: #f5f5f5 radial-gradient(#c8c8c8 1px, transparent 1px) 0 0 / 20px 20px;
+        font-family: "Segeoe UI", system-ui, sans-serif;
+    }
+
+    .main-dock {
+        position: fixed;
+        left: 50%;
+        bottom: 6px;
+        padding: 4px;
+        gap: 0;
+        display: flex;
+        transform: translateX(-50%);
+        background-color: var(--buttonDefaultBackground);
+        border-radius: var(--borderRadius);
+        box-shadow: var(--boxShadow);
+        z-index: var(--zIndexChrome);
+    }
+
+
     .tool,
     .pen-tool {
-        padding: 10px;
+        padding: 2px;
         margin-bottom: 8px;
-        background: white;
-        border: 2px dashed #999;
+        background: inherit;
         cursor: grab;
         color: #000000;
-        border: 2px solid #5c5c5c;
-        border-radius: 12px;
         min-height: 28px;
         position: relative;
         display: inline-flex;
         flex-direction: column;
         gap: 4px;
+        border: none;
         align-items: center;
         justify-content: center;
         user-select: none;
@@ -33,10 +73,9 @@
         left: 50%;
         bottom: 100px;
         display: flex;
-        gap: 14px;
+        gap: 6px;
         padding: 14px 20px;
         background: #f8fafc;
-        border: 2px solid black;
         border-radius: 16px;
         box-shadow:
             0 4px 6px -1px rgba(0, 0, 0, 0.1),
@@ -49,47 +88,81 @@
         display: none;
     }
 
-    .main-dock {
-        position: fixed;
-        left: 50%;
-        bottom: 24px;
-        transform: translateX(-50%);
-        display: flex;
-        gap: 12px;
-        padding: 12px 16px;
-        background: #f8fafc;
-        border: 2px solid black;
-        border-radius: 16px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-        z-index: 10;
-    }
-
     .dock-btn,
     .dock-action {
         position: relative;
+        box-sizing: border-box;
+        width: 40px;
+        height: 40px;
+        padding: 4px;
+        margin: 0;
         display: inline-flex;
-        flex-direction: column;
-        padding: 10px 18px;
-        font-size: 15px;
-        background: white;
-        border: 2px solid;
-        border-radius: 12px;
-        cursor: pointer;
-        gap: 4px;
         align-items: center;
         justify-content: center;
+        border: 0;
+        border-radius: 2px;
+        background: transparent;
+        color: #000;
+        cursor: pointer;
+        transition: all .1s ease;
+        z-index: 10;
+    }
+
+    .dock-btn::before,
+    .dock-action::before {
+        content: "";
+        position: absolute;
+        inset: 4px;
+        border-radius: 4px;
+        background: transparent;
+        transition: background 0.1s ease;
+        pointer-events: none;
+    }
+
+    .dock-btn:hover::before {
+        background: var(--hoverBg);
+        z-index: -1;
+    }
+
+    .dock-btn:active::before {
+        background: var(--activeBg);
+        z-index: -1;
     }
 
     .dock-btn.active {
-        background: #000;
-        color: #fff;
+        background: transparent;
+        color: #000;
     }
 
-    .dock-btn .chevron {
-        position: absolute;
-        top: 4px;
-        right: 8px;
+    .dock-btn.active::before {
+        background: var(--selectedBg);
+        outline: var(--selectetedOutline);
     }
+
+    .dock-btn:focus-visible {
+        outline: 2px solid #5b5c7c;
+    }
+
+    .dock-btn svg {
+        position: relative;
+        width: 20px;
+        height: 20px;
+        z-index: 10;
+    }
+
+    .dock-btn .ico {
+        display: inline-flex;
+    }
+
+    .dock-btn .ico.f,
+    .dock-btn.active .ico.o {
+        display: none;
+    }
+
+    .dock-btn.active .ico.f {
+        display: inline-flex;
+    }
+
 
     #brush {
         position: fixed;
@@ -101,84 +174,677 @@
         display: none;
         z-index: 15;
     }
+
+    #pens {
+        bottom: calc(16px + var(--iconButtonSize) + 8px);
+        height: var(--iconButtonSize);
+        padding: 0 6px;
+        gap: 2px;
+        align-items: flex-end;
+        overflow: hidden;
+        background: var(--buttonDefaultBackground);
+        border-radius: var(--borderRadius);
+        box-shadow: var(--boxShadow);
+        align-self: center;
+    }
+
+    #pens .pen-tool {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        margin: 0;
+        min-height: 0;
+        display: block;
+        background: transparent;
+        cursor: pointer;
+        transform: translateY(8px);
+        transition: transform .12s ease;
+    }
+
+    #pens .pen-tool {
+        display: block;
+        width: 40px;
+        height: 40px;
+    }
+
+    #pens .pen-tool:hover {
+        transform: translateY(4px);
+    }
+
+    #pens .pen-tool.active {
+        transform: translateY(0);
+    }
+
+
+    #pens input[type=range] {
+        align-self: center;
+        width: 90px;
+        accent-color: #242424;
+    }
+
+    #pens .dock-action {
+        align-self: center;
+        padding: 4px 10px;
+        font-size: 13px;
+        border-radius: 4px;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    #pens .dock-action:hover {
+        background: var(--hoverBg);
+    }
+
+    #penColor {
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        border: 2px solid #000;
+        border-radius: 50%;
+        background: transparent;
+        cursor: pointer;
+        overflow: hidden;
+        transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    #penColor:hover {
+        transform: scale(1.08);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    }
+
+    #penColor::-webkit-color-swatch-wrapper {
+        padding: 3px;
+        background: #fff;
+        border-radius: 50%;
+    }
+
+    #penColor::-webkit-color-swatch {
+        border: none;
+        border-radius: 50%;
+    }
+
+    #penColor::-moz-color-swatch {
+        border: none;
+        border-radius: 50%;
+    }
+
+    #phytoolbar {
+        bottom: calc(16px + var(--iconButtonSize) + 8px);
+        height: var(--iconButtonSize);
+        padding: 4px;
+        gap: 4px;
+        align-items: center;
+        background: var(--buttonDefaultBackground);
+        border-radius: var(--borderRadius);
+        box-shadow: var(--boxShadow);
+    }
+
+    #phytoolbar .tool {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        margin: 0;
+        min-height: 0;
+        border-radius: 4px;
+        background: transparent;
+        cursor: grab;
+        transition: background 0.1s ease;
+    }
+
+    #phytoolbar .tool:hover {
+        background: var(--hoverBg);
+    }
+
+    #phytoolbar .tool:active {
+        background: var(--activeBg);
+    }
+
+    .color-group {
+        display: flex;
+        align-items: center;
+        align-self: center;
+        gap: 8px;
+        padding: 0 6px;
+    }
+
+    .swatch {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 2px solid #000;
+        cursor: pointer;
+        transition: transform 0.12s ease;
+    }
+
+    .swatch:hover {
+        transform: scale(1.12);
+    }
+
+    .swatch.active {
+        outline: 2px solid #000;
+        outline-offset: 2px;
+    }
+
+    .color-trigger {
+        align-self: center;
+        width: 26px;
+        height: 26px;
+        margin: 0 4px;
+        padding: 0;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        outline: 2px solid #000;
+        cursor: pointer;
+        transition: transform 0.12s ease;
+    }
+
+    .color-trigger:hover {
+        transform: scale(1.1);
+    }
+
+    .color-popover {
+        bottom: calc(16px + var(--iconButtonSize) + 56px);
+        padding: 10px 14px;
+        gap: 10px;
+        align-items: center;
+        background: var(--buttonDefaultBackground);
+        border-radius: var(--borderRadius);
+        box-shadow: var(--boxShadow);
+        z-index: 110;
+    }
 </style>
 
 <body style="margin:0; display: flex;">
 
-    <div class="main-dock">
-        <button id="open-items" class="dock-btn" data-target="phytoolbar">
-            <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m18 15-6-6-6 6" />
-            </svg>
-            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 2.5c4.5 5 4.5 14 0 19-4.5-5-4.5-14 0-19Z" />
-            </svg>
-            <span class="dock-label">
-                Items
-            </span>
+    <div class="main-dock" role="menubar">
+        <button class="dock-btn mode-btn" data-mode="select" aria-label="Select">
+            <span class="ico o"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path
+                        d="M5 3.06a1 1 0 0 1 1.64-.77l11 9.06a1 1 0 0 1-.63 1.77h-5.6c-.43 0-.85.19-1.13.52L6.76 17.7A1 1 0 0 1 5 17.06v-14Zm12 9.06L6 3.06v14l3.52-4.08a2.5 2.5 0 0 1 1.9-.86H17Z" />
+                </svg></span>
+            <span class="ico f"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path
+                        d="M6.64 2.29A1 1 0 0 0 5 3.06v14a1 1 0 0 0 1.76.65l3.52-4.07c.28-.33.7-.52 1.13-.52h5.6a1 1 0 0 0 .63-1.77l-11-9.06Z" />
+                </svg></span>
         </button>
-        <button id="open-pens" class="dock-btn" data-target="pens">
-            <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m18 15-6-6-6 6" />
-            </svg>
-            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button class="dock-btn mode-btn" data-mode="pan" aria-label="pan">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                 <path
-                    d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z" />
-                <path
-                    d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18" />
-                <path d="m2.3 2.3 7.286 7.286" />
-                <circle cx="11" cy="11" r="2" />
+                    d="M16 12.02c0 1.06-.2 2.1-.6 3.08l-.6 1.42a2.55 2.55 0 0 1-1.17 1.29c-.27.14-.56.21-.86.21h-2.55c-.77 0-1.49-.41-1.87-1.08-.5-.87-1.02-1.7-1.72-2.43l-1.32-1.39c-.44-.46-.97-.84-1.49-1.23l-.59-.45a.6.6 0 0 1-.23-.47c0-.75.54-1.57 1.22-1.79A3.34 3.34 0 0 1 7 9.47V4.5a1.5 1.5 0 0 1 2.05-1.4 1.5 1.5 0 0 1 2.9 0A1.5 1.5 0 0 1 14 4.5v.09A1.5 1.5 0 0 1 16 6v6.02ZM12 4.5v4a.5.5 0 0 1-1 0v-5a.5.5 0 0 0-1 0v5a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.85.37h-.01c-.22-.22-.44-.44-.72-.58-.7-.35-2.22-.57-2.4.5l.53.4c.52.4 1.04.78 1.48 1.24l1.33 1.38c.75.79 1.31 1.7 1.85 2.63.21.36.6.58 1.01.58h2.55c.13 0 .27-.03.4-.1.32-.17.57-.44.71-.78l.59-1.42c.35-.86.53-1.78.53-2.7V6a.5.5 0 0 0-1 0v3.5a.5.5 0 0 1-1 0v-5a.5.5 0 0 0-1 0Z" />
             </svg>
-            <span>Pens</span>
         </button>
+        <button id="open-pens" class="dock-btn" data-target="pens" aria-label="Ink mode">
+            <span class="ico o"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                        d="M12.02 2.77a2.44 2.44 0 1 1 3.46 3.46L14.2 7.5l.08.09a2 2 0 0 1 0 2.82l-1.44 1.44a.5.5 0 0 1-.7-.7l1.44-1.44a1 1 0 0 0 0-1.42l-.09-.08-6.65 6.64a.5.5 0 0 1-.23.14l-4 1a.5.5 0 0 1-.6-.65l1.26-3.75a.5.5 0 0 1 .12-.2l8.62-8.62Zm2.75.7a1.44 1.44 0 0 0-2.04 0l-8.54 8.55-.93 2.77 2.98-.74 8.53-8.53c.57-.56.57-1.48 0-2.04ZM3.22 16.88l.05.03C4 17.44 5.1 18 6.5 18c.74 0 1.42-.26 2.03-.6.6-.35 1.16-.8 1.66-1.2l.12-.1c.46-.37.86-.7 1.23-.91.4-.24.64-.27.8-.22.27.1.42.3.68 1.17.09.3.24.61.47.87.23.26.57.49 1.01.49.47 0 .94-.23 1.3-.44a12.61 12.61 0 0 0 .97-.64 4.6 4.6 0 0 1 .82-.42l.04-.02h.01a.5.5 0 0 0-.28-.96h-.01l-.02.01a2.35 2.35 0 0 0-.31.12c-.2.09-.47.22-.8.43l-.33.23c-.19.13-.38.26-.6.39-.33.2-.6.3-.79.3-.06 0-.15-.03-.26-.15-.11-.13-.2-.31-.26-.5-.24-.8-.5-1.55-1.32-1.82-.59-.2-1.16.02-1.63.3-.44.25-.9.63-1.34.99l-.13.1c-.5.41-1 .8-1.53 1.1-.52.3-1.02.48-1.53.48-.75 0-1.4-.2-1.93-.47l-1.35.34Z" />
+                </svg></span>
+            <span class="ico f"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path
+                        d="M12.02 2.77a2.44 2.44 0 1 1 3.46 3.46L14.2 7.5l.08.09a2 2 0 0 1 0 2.82l-1.44 1.44a.5.5 0 0 1-.7-.7l1.44-1.44a1 1 0 0 0 0-1.42l-.09-.08-6.65 6.64a.5.5 0 0 1-.23.14l-4 1a.5.5 0 0 1-.6-.65l1.26-3.75a.5.5 0 0 1 .12-.2l8.62-8.62ZM3.27 16.9c-.02 0-.04-.02-.05-.03l1.35-.34c.53.27 1.18.47 1.93.47.5 0 1.01-.18 1.53-.47.53-.3 1.03-.7 1.53-1.1l.13-.11c.44-.36.9-.74 1.34-1 .47-.27 1.04-.49 1.63-.3.82.28 1.08 1.04 1.32 1.84.05.18.15.36.26.49.11.12.2.15.26.15.19 0 .46-.1.8-.3a9.43 9.43 0 0 0 .93-.62 5.6 5.6 0 0 1 1.1-.55h.03l.14.47-.14-.48a.5.5 0 0 1 .28.96 2.74 2.74 0 0 0-.21.08 4.6 4.6 0 0 0-.92.54l-.7.46a2.7 2.7 0 0 1-1.31.44c-.44 0-.78-.23-1-.49a2.33 2.33 0 0 1-.48-.87c-.26-.87-.41-1.08-.68-1.17-.16-.05-.4-.02-.8.22-.37.21-.77.54-1.23.92l-.12.1c-.5.4-1.06.84-1.66 1.19-.6.34-1.29.6-2.03.6a5.49 5.49 0 0 1-3.23-1.1Z" />
+                </svg></span>
+        </button>
+        <button id="open-items" class="dock-btn" data-target="phytoolbar" aria-label="Items">
 
-
+            <svg width="20" height="20" aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"
+                xmlns="http://www.w3.org/2000/svg">
+                <path
+                    d="M7.5 3a4.5 4.5 0 0 0-.5 8.97v1A5.5 5.5 0 1 1 12.98 7h-1A4.5 4.5 0 0 0 7.5 3Zm3 5A2.5 2.5 0 0 0 8 10.5v5a2.5 2.5 0 0 0 2.5 2.5h5a2.5 2.5 0 0 0 2.5-2.5v-5A2.5 2.5 0 0 0 15.5 8h-5ZM9 10.5c0-.83.67-1.5 1.5-1.5h5c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5h-5A1.5 1.5 0 0 1 9 15.5v-5Z" />
+            </svg>
+        </button>
     </div>
     <div id="brush"></div>
 
     <div id="phytoolbar" class="toolbar" hidden>
         <div class="tool" data-kind="concave">
-            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M9 3c5 5.5 5 12.5 0 18" />
-                <path d="m11.5 5.5 3-1.5" />
-                <path d="m12.8 9.8 3.2-1.2" />
-                <path d="m12.8 14.2 3.2 1.2" />
-                <path d="m11.5 18.5 3 1.5" />
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                aria-hidden="true">
+                <path d="M9 3.5a13 13 0 0 1 0 17" />
+                <path d="M11.8 6l2.5-1.5M12.6 10l2.7-1.5M12.6 14l2.7-1.5M11.8 18l2.5-1.5" />
             </svg>
-            <span>Concave Mirror</span>
-
         </div>
         <div class="tool" data-kind="convex">
-            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3c-4.5 5.5-4.5 12.5 0 18h3c-4.5-5.5-4.5-12.5 0-18h-3Z" />
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                aria-hidden="true">
+                <path d="M15 3.5a13 13 0 0 0 0 17" />
+                <path d="M12.2 6L9.7 4.5M11.4 10l-2.7-1.5M11.4 14l-2.7-1.5M12.2 18l-2.5-1.5" />
             </svg>
-
-            <span> Convex Mirror</span>
         </div>
         <div class="tool" data-kind="ray">
-            <svg xmlns="http://w3.org" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 18 21 6" />
-                <path d="m10 9.5 4.5-.5-1.5 4.2" />
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                aria-hidden="true">
+                <circle cx="5" cy="19" r="2" fill="currentColor" stroke="none" />
+                <path d="M6.5 17.5 19 5" />
+                <path d="M11 9.5h3.5V13" />
             </svg>
-            <span>Light Ray</span>
         </div>
     </div>
 
     <div id="pens" class="toolbar" hidden>
-        <div class="pen-tool" data-tool="pencil"><span>Pencil</span></div>
-        <div class="pen-tool" data-tool="highlighter"><span>Highlighter</span></div>
-        <div class="pen-tool" data-tool="eraser"><span>Eraser</span></div>
-        <input type="color" id="penColor" value="#000000">
+        <div class="pen-tool" data-tool="pencil" role="button" aria-label="Pencil">
+            <svg width="40" height="40" aria-hidden="true" viewBox="0 0 40 40" fill="none"
+                xmlns="http://www.w3.org/2000/svg">
+                <g opacity="0.8" filter="url(#pen-black_f1)">
+                    <path d="M12.2 40H28.1895L28.2 29.5L26.7 21.5L25.2 17L23.7 13L22.7 11L16.7 15L13.2 26L12.2 40Z"
+                        fill="rgb(0,0,0)" fill-opacity="0.3" />
+                </g>
+                <g opacity="0.8" filter="url(#pen-black_f2)">
+                    <path d="M11.7 40H26.7L26.2789 31.9636L25.0158 23.4545L22.0684 14H15.7L12.3842 24.8727L11.7 40Z"
+                        fill="rgb(0,0,0)" fill-opacity="0.53" />
+                </g>
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                    d="M19.9928 6C18.4379 6 17.505 10.9756 17.505 10.9756H22.4806C22.4806 10.9756 21.5477 6 19.9928 6ZM12.372 25.9025H27.6133C28.0594 28.6844 28.2854 31.505 28.2854 34.3383V40H11.7V34.3383C11.7 31.505 11.926 28.6844 12.372 25.9025Z"
+                    style="fill:var(--pen,rgba(31,31,31,1))" />
+                <g opacity="0.5">
+                    <path id="pen-black_b"
+                        d="M27.6133 25.9025L12.372 25.9025C11.926 28.6844 11.7 31.505 11.7 34.3383V40.0001H28.2854V34.3383C28.2854 31.505 28.0594 28.6844 27.6133 25.9025Z"
+                        fill="url(#pen-black_g1)" />
+                    <path
+                        d="M27.6133 25.9025L12.372 25.9025C11.926 28.6844 11.7 31.505 11.7 34.3383V40.0001H28.2854V34.3383C28.2854 31.505 28.0594 28.6844 27.6133 25.9025Z"
+                        fill="url(#pen-black_g2)" />
+                    <path
+                        d="M27.6133 25.9025L12.372 25.9025C11.926 28.6844 11.7 31.505 11.7 34.3383V40.0001H28.2854V34.3383C28.2854 31.505 28.0594 28.6844 27.6133 25.9025Z"
+                        fill="url(#pen-black_g3)" fill-opacity="0.7" />
+                </g>
+                <path opacity="0.12" fill-rule="evenodd" clip-rule="evenodd"
+                    d="M27.659 25.9H12.3767L12.2906 26.45H27.7344L27.659 25.9Z" fill="white" />
+                <path
+                    d="M17.7655 10.9756H22.2199C22.6321 10.9756 23.0074 11.2134 23.1835 11.5862C25.3332 16.1385 26.8207 20.9593 27.6133 25.9024H12.372C13.1646 20.9593 14.6522 16.1385 16.8019 11.5862C16.9779 11.2134 17.3532 10.9756 17.7655 10.9756Z"
+                    fill="url(#pen-black_g4)" />
+                <path
+                    d="M17.7655 10.9756H22.2199C22.6321 10.9756 23.0074 11.2134 23.1835 11.5862C25.3332 16.1385 26.8207 20.9593 27.6133 25.9024H12.372C13.1646 20.9593 14.6522 16.1385 16.8019 11.5862C16.9779 11.2134 17.3532 10.9756 17.7655 10.9756Z"
+                    fill="url(#pen-black_g5)" />
+                <path
+                    d="M17.7655 10.9756H22.2199C22.6321 10.9756 23.0074 11.2134 23.1835 11.5862C25.3332 16.1385 26.8207 20.9593 27.6133 25.9024H12.372C13.1646 20.9593 14.6522 16.1385 16.8019 11.5862C16.9779 11.2134 17.3532 10.9756 17.7655 10.9756Z"
+                    fill="url(#pen-black_g6)" fill-opacity="0.2" />
+                <path
+                    d="M17.7655 10.9756H22.2199C22.6321 10.9756 23.0074 11.2134 23.1835 11.5862C25.3332 16.1385 26.8207 20.9593 27.6133 25.9024H12.372C13.1646 20.9593 14.6522 16.1385 16.8019 11.5862C16.9779 11.2134 17.3532 10.9756 17.7655 10.9756Z"
+                    fill="url(#pen-black_g7)" fill-opacity="0.2" />
+                <path opacity="0.32"
+                    d="M17.5049 10.9756C17.5049 10.9756 18.4378 6 19.9927 6C21.5476 6 22.4805 10.9756 22.4805 10.9756H17.5049Z"
+                    fill="url(#pen-black_g8)" />
+                <g opacity="0.62">
+                    <path
+                        d="M17.5049 10.9756C17.5049 10.9756 18.4378 6 19.9927 6C21.5476 6 22.4805 10.9756 22.4805 10.9756H17.5049Z"
+                        fill="url(#pen-black_g9)" fill-opacity="0.3" />
+                    <path
+                        d="M17.5049 10.9756C17.5049 10.9756 18.4378 6 19.9927 6C21.5476 6 22.4805 10.9756 22.4805 10.9756H17.5049Z"
+                        fill="url(#pen-black_g10)" />
+                </g>
+                <g opacity="0.8" filter="url(#pen-black_f3)">
+                    <path
+                        d="M20.4071 12.2195C20.4071 12.2195 24.7877 22.5853 24.7877 29.9776C24.7877 32.1243 24.7877 48.4668 24.7877 48.4668"
+                        stroke="white" />
+                </g>
+                <defs>
+
+                    <filter id="pen-black_f1" x="10.2" y="9" width="20" height="33" filterUnits="userSpaceOnUse"
+                        color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feGaussianBlur stdDeviation="1" result="effect1_foregroundBlur" />
+                    </filter>
+                    <filter id="pen-black_f2" x="8.7" y="11" width="21" height="32" filterUnits="userSpaceOnUse"
+                        color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feGaussianBlur stdDeviation="1.5" result="effect1_foregroundBlur" />
+                    </filter>
+                    <filter id="pen-black_f3" x="15.9465" y="8.02502" width="13.3411" height="44.4417"
+                        filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feGaussianBlur stdDeviation="2" result="effect1_foregroundBlur" />
+                    </filter>
+                    <linearGradient id="pen-black_g1" x1="11.7" y1="29.2195" x2="22.4805" y2="29.2195"
+                        gradientUnits="userSpaceOnUse">
+                        <stop />
+                        <stop offset="0.411458" stop-opacity="0.395833" />
+                        <stop offset="0.880208" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="pen-black_g2" x1="10.4561" y1="29.2195" x2="16.2" y2="29.5001"
+                        gradientUnits="userSpaceOnUse">
+                        <stop offset="0.135417" />
+                        <stop offset="0.739583" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="pen-black_g3" x1="11.7" y1="35.5001" x2="23.7" y2="35.5001"
+                        gradientUnits="userSpaceOnUse">
+                        <stop offset="0.014389" />
+                        <stop offset="0.175497" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="pen-black_g4" x1="12.9439" y1="17.1951" x2="27.8707" y2="21.7561"
+                        gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#B4B4B4" />
+                        <stop offset="0.637398" stop-color="#E7E9EA" />
+                    </linearGradient>
+                    <linearGradient id="pen-black_g5" x1="13.3585" y1="19.6829" x2="21.2366" y2="20.9268"
+                        gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#939393" />
+                        <stop offset="1" stop-color="#D9D9D9" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="pen-black_g6" x1="12.372" y1="20.0975" x2="22.2789" y2="20.0975"
+                        gradientUnits="userSpaceOnUse">
+                        <stop />
+                        <stop offset="0.432292" stop-opacity="0.395833" />
+                        <stop offset="1" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="pen-black_g7" x1="11.2289" y1="19.2683" x2="16.7708" y2="20.4735"
+                        gradientUnits="userSpaceOnUse">
+                        <stop />
+                        <stop offset="0.875" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="pen-black_g8" x1="22.7569" y1="6" x2="19.9927" y2="10.9756"
+                        gradientUnits="userSpaceOnUse">
+                        <stop stop-color="white" />
+                        <stop offset="1" stop-color="white" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="pen-black_g9" x1="23.3098" y1="8.48781" x2="19.9927" y2="9.73171"
+                        gradientUnits="userSpaceOnUse">
+                        <stop />
+                        <stop offset="0.859375" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="pen-black_g10" x1="17.5049" y1="8.07317" x2="22.0659" y2="8.90244"
+                        gradientUnits="userSpaceOnUse">
+                        <stop />
+                        <stop offset="0.364583" stop-opacity="0.354167" />
+                        <stop offset="0.807292" stop-opacity="0" />
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
+        <div class="pen-tool" data-tool="highlighter" role="button" aria-label="Highlighter">
+            <svg width="40" height="40" aria-hidden="true" viewBox="0 0 40 40" fill="none"
+                xmlns="http://www.w3.org/2000/svg">
+                <g opacity="0.4" filter="url(#h759)">
+                    <path d="M29.8422 32V23H10.158V32H29.8422Z" fill="black" />
+                </g>
+                <g opacity="0.4" filter="url(#h760)">
+                    <path d="M29.8422 34V25H10.158V34H29.8422Z" fill="black" />
+                </g>
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                    d="M13.2308 18.651L13.8546 13.7476C13.9817 12.7487 14.8316 12 15.8386 12H24.1614C25.1684 12 26.0183 12.7487 26.1454 13.7476L26.7692 18.651L28.4365 19.8159C30.0429 20.9383 31 22.776 31 24.7357C31 27.5237 31 29.0505 31 33H9V24.7343C9 22.7746 9.95707 20.9383 11.5635 19.8159L13.2308 18.651Z"
+                    fill="url(#h763)" />
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                    d="M13.2308 18.651L13.8546 13.7476C13.9817 12.7487 14.8316 12 15.8386 12H24.1614C25.1684 12 26.0183 12.7487 26.1454 13.7476L26.7692 18.651L28.4365 19.8159C30.0429 20.9383 31 22.776 31 24.7357C31 27.5237 31 29.0505 31 33H9V24.7343C9 22.7746 9.95707 20.9383 11.5635 19.8159L13.2308 18.651Z"
+                    fill="url(#h764)" />
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                    d="M13.2308 18.651L13.8546 13.7476C13.9817 12.7487 14.8316 12 15.8386 12H24.1614C25.1684 12 26.0183 12.7487 26.1454 13.7476L26.7692 18.651L28.4365 19.8159C30.0429 20.9383 31 22.776 31 24.7357C31 27.5237 31 29.0505 31 33H9V24.7343C9 22.7746 9.95707 20.9383 11.5635 19.8159L13.2308 18.651Z"
+                    fill="url(#h765)" />
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                    d="M13.2308 18.651L13.8546 13.7476C13.9817 12.7487 14.8316 12 15.8386 12H24.1614C25.1684 12 26.0183 12.7487 26.1454 13.7476L26.7692 18.651L28.4365 19.8159C30.0429 20.9383 31 22.776 31 24.7357C31 27.5237 31 29.0505 31 33H9V24.7343C9 22.7746 9.95707 20.9383 11.5635 19.8159L13.2308 18.651Z"
+                    fill="url(#h766)" />
+                <g filter="url(#h761)">
+                    <path d="M22.8945 12L24.509 22.1289L28.684 24V36" stroke="white" />
+                </g>
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                    d="M16 12V9.66487C16 9.01328 16.4207 8.43622 17.041 8.23683L22.694 6.41979C23.3395 6.21231 24 6.69378 24 7.37182V12H16ZM31 27H9V40H31V27Z"
+                    style="fill:var(--pen,rgba(215,175,253,1))" />
+                <g opacity="0.5">
+                    <path d="M9 27V40H24V27L9 27Z" fill="url(#h767)" />
+                    <path d="M9 27V40H24V27L9 27Z" fill="url(#h768)" fill-opacity="0.6" />
+                </g>
+                <rect opacity="0.06" width="8" height="13" transform="matrix(-1 0 0 1 31 27)" fill="url(#h769)" />
+                <path opacity="0.3"
+                    d="M16 9.66487V12H24V7.37182C24 6.69378 23.3395 6.2123 22.694 6.41979L17.041 8.23683C16.4207 8.43622 16 9.01328 16 9.66487Z"
+                    fill="url(#h770)" />
+                <path
+                    d="M23.75 11.75H16.25V9.66487C16.25 9.12188 16.6005 8.64099 17.1175 8.47483L22.7705 6.6578C23.2546 6.50218 23.75 6.86329 23.75 7.37182V11.75Z"
+                    stroke="url(#h771)" stroke-opacity="0.3" stroke-width="0.5" />
+                <g opacity="0.8" filter="url(#h762)">
+                    <path d="M28.684 31V23" stroke="white" />
+                </g>
+                <line opacity="0.12" x1="9" y1="26.75" x2="31" y2="26.75" stroke="white" stroke-width="0.5" />
+                <defs>
+                    <filter id="h759" x="4.15802" y="17" width="31.6842" height="21" filterUnits="userSpaceOnUse"
+                        color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur" />
+                    </filter>
+                    <filter id="h760" x="7.15802" y="22" width="25.6842" height="15" filterUnits="userSpaceOnUse"
+                        color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feGaussianBlur stdDeviation="1.5" result="effect1_foregroundBlur" />
+                    </filter>
+                    <filter id="h761" x="18.4008" y="7.92133" width="14.7832" height="32.0787"
+                        filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feGaussianBlur stdDeviation="2" result="effect1_foregroundBlur" />
+                    </filter>
+                    <filter id="h762" x="24.184" y="19" width="9" height="16" filterUnits="userSpaceOnUse"
+                        color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feGaussianBlur stdDeviation="2" result="effect1_foregroundBlur" />
+                    </filter>
+                    <linearGradient id="h763" x1="8.49231" y1="16.7727" x2="27.222" y2="28.9482"
+                        gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#BDBEBE" />
+                        <stop offset="0.792969" stop-color="#E7E9EA" />
+                    </linearGradient>
+                    <linearGradient id="h764" x1="9.16923" y1="18.6818" x2="17.397" y2="23.3496"
+                        gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#B8B8B8" />
+                        <stop offset="1" stop-color="#D9D9D9" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="h765" x1="8.49231" y1="16.7727" x2="27.222" y2="28.9482"
+                        gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#A6A7A8" />
+                        <stop offset="0.765625" stop-color="#E7E9EA" />
+                    </linearGradient>
+                    <linearGradient id="h766" x1="9.16923" y1="18.6818" x2="17.397" y2="23.3496"
+                        gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#787878" />
+                        <stop offset="1" stop-color="#D9D9D9" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="h767" x1="9" y1="15.2466" x2="18.3777" y2="15.1025"
+                        gradientUnits="userSpaceOnUse">
+                        <stop stop-opacity="0.61" />
+                        <stop offset="0.442708" stop-opacity="0.28" />
+                        <stop offset="0.802083" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="h768" x1="9" y1="29.6675" x2="19.8529" y2="29.6675"
+                        gradientUnits="userSpaceOnUse">
+                        <stop offset="0.014389" stop-opacity="0.46" />
+                        <stop offset="0.175497" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="h769" x1="0" y1="4" x2="5.8" y2="4" gradientUnits="userSpaceOnUse">
+                        <stop />
+                        <stop offset="1" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="h770" x1="18.9714" y1="5.04388" x2="19.6769" y2="12.6938"
+                        gradientUnits="userSpaceOnUse">
+                        <stop />
+                        <stop offset="1" stop-color="white" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="h771" x1="20" y1="5.04388" x2="20" y2="11.3044" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="white" />
+                        <stop offset="1" stop-color="white" stop-opacity="0" />
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
+        <div class="pen-tool" data-tool="eraser" role="button" aria-label="Eraser">
+            <svg width="40" height="40" aria-hidden="true" viewBox="0 0 40 40" fill="none"
+                xmlns="http://www.w3.org/2000/svg">
+                <g clip-path="url(#e798)">
+                    <g opacity="0.3" filter="url(#e799)">
+                        <path d="M27.7067 40.43V17.9H12.8267V40.43H27.7067Z" fill="black" />
+                    </g>
+                    <g opacity="0.3" filter="url(#e800)">
+                        <path d="M28 40V14H12V40H28Z" fill="black" />
+                    </g>
+                    <path
+                        d="M28.5333 40.19V14.94C28.5333 13.8354 27.6379 12.94 26.5333 12.94H14C12.8954 12.94 12 13.8354 12 14.94V40.19H28.5333Z"
+                        fill="#ECEEEF" />
+                    <g opacity="0.3" filter="url(#e801)">
+                        <path
+                            d="M28.5333 40.09V14.94C28.5333 13.8354 27.6379 12.94 26.5333 12.94H14C12.8954 12.94 12 13.8354 12 14.94V40.09H28.5333Z"
+                            fill="black" fill-opacity="0.01" />
+                    </g>
+                    <g filter="url(#e802)">
+                        <path
+                            d="M28.5333 40.09V14.94C28.5333 13.8354 27.6379 12.94 26.5333 12.94H14C12.8954 12.94 12 13.8354 12 14.94V40.09H28.5333Z"
+                            fill="black" fill-opacity="0.01" />
+                    </g>
+                    <g filter="url(#e803)">
+                        <path
+                            d="M28.5333 40.09V14.94C28.5333 13.8354 27.6379 12.94 26.5333 12.94H14C12.8954 12.94 12 13.8354 12 14.94V40.09H28.5333Z"
+                            fill="black" fill-opacity="0.01" />
+                    </g>
+                    <path opacity="0.08"
+                        d="M12 14.94C12 13.8354 12.8954 12.94 14 12.94H26.5333C27.6379 12.94 28.5333 13.8354 28.5333 14.94V23.5H12V14.94Z"
+                        fill="black" />
+                    <path opacity="0.5"
+                        d="M12 14.94C12 13.8354 12.8954 12.94 14 12.94H26.5333C27.6379 12.94 28.5333 13.8354 28.5333 14.94V23.5H12V14.94Z"
+                        fill="url(#e807)" />
+                    <path d="M13.6 9C13.6 7.34315 14.9431 6 16.6 6H23.6C25.2568 6 26.6 7.34315 26.6 9V13H13.6V9Z"
+                        fill="url(#e808)" />
+                    <path
+                        d="M13.85 9C13.85 7.48122 15.0812 6.25 16.6 6.25H23.6C25.1188 6.25 26.35 7.48122 26.35 9V12.75H13.85V9Z"
+                        stroke="url(#e809)" stroke-opacity="0.16" stroke-width="0.5" />
+                    <g opacity="0.6" filter="url(#e804)">
+                        <path fill-rule="evenodd" clip-rule="evenodd"
+                            d="M24.0857 8.24138H18.6V7H24.0857C25.4743 7 26.6 8.01894 26.6 9.27586V13H25.2285V9.27586C25.2285 8.70453 24.7169 8.24138 24.0857 8.24138Z"
+                            fill="white" />
+                    </g>
+                    <g opacity="0.6" filter="url(#e805)">
+                        <path fill-rule="evenodd" clip-rule="evenodd"
+                            d="M23.5733 8.18666H18.6133V6.94666H23.5733C24.8289 6.94666 25.8467 7.96446 25.8467 9.21999V12.94H24.6067V9.21999C24.6067 8.64929 24.144 8.18666 23.5733 8.18666Z"
+                            fill="white" />
+                    </g>
+                    <path opacity="0.12" fill-rule="evenodd" clip-rule="evenodd"
+                        d="M28.5333 23.9133H12V23.5H28.5333V23.9133Z" fill="white" />
+                    <g opacity="0.6" filter="url(#e806)">
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M23.0793 36.5V15.42H23.906V36.5H23.0793Z"
+                            fill="white" />
+                    </g>
+                    <path opacity="0.5" d="M12 24V40H27V24L12 24Z" fill="url(#e810)" />
+                </g>
+                <defs>
+                    <filter id="e799" x="6.82666" y="11.9" width="26.88" height="34.53" filterUnits="userSpaceOnUse"
+                        color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur" />
+                    </filter>
+                    <filter id="e800" x="10" y="12" width="20" height="30" filterUnits="userSpaceOnUse"
+                        color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feGaussianBlur stdDeviation="1" result="effect1_foregroundBlur" />
+                    </filter>
+                    <filter id="e801" x="12" y="12.94" width="23.5333" height="27.15" filterUnits="userSpaceOnUse"
+                        color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
+                            result="hardAlpha" />
+                        <feOffset dx="7" />
+                        <feGaussianBlur stdDeviation="4" />
+                        <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
+                        <feColorMatrix type="matrix"
+                            values="0 0 0 0 0.470833 0 0 0 0 0.470833 0 0 0 0 0.470833 0 0 0 1 0" />
+                        <feBlend mode="normal" in2="shape" result="effect1_innerShadow" />
+                    </filter>
+                    <filter id="e802" x="12" y="12.94" width="18.5333" height="29.15" filterUnits="userSpaceOnUse"
+                        color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
+                            result="hardAlpha" />
+                        <feOffset dx="2" dy="2" />
+                        <feGaussianBlur stdDeviation="3" />
+                        <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
+                        <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.225634 0" />
+                        <feBlend mode="normal" in2="shape" result="effect1_innerShadow" />
+                    </filter>
+                    <filter id="e803" x="12" y="12.94" width="17.5333" height="27.15" filterUnits="userSpaceOnUse"
+                        color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
+                            result="hardAlpha" />
+                        <feOffset dx="1" />
+                        <feGaussianBlur stdDeviation="3.5" />
+                        <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
+                        <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.4 0" />
+                        <feBlend mode="normal" in2="shape" result="effect1_innerShadow" />
+                    </filter>
+                    <filter id="e804" x="13.6" y="2" width="18" height="16" filterUnits="userSpaceOnUse"
+                        color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feGaussianBlur stdDeviation="2.5" result="effect1_foregroundBlur" />
+                    </filter>
+                    <filter id="e805" x="13.6133" y="1.94666" width="17.2333" height="15.9933"
+                        filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feGaussianBlur stdDeviation="2.5" result="effect1_foregroundBlur" />
+                    </filter>
+                    <filter id="e806" x="18.0793" y="10.42" width="10.8267" height="31.08" filterUnits="userSpaceOnUse"
+                        color-interpolation-filters="sRGB">
+                        <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                        <feGaussianBlur stdDeviation="2.5" result="effect1_foregroundBlur" />
+                    </filter>
+                    <linearGradient id="e807" x1="12" y1="18" x2="22" y2="18.5" gradientUnits="userSpaceOnUse">
+                        <stop stop-opacity="0.74" />
+                        <stop offset="0.36372" stop-opacity="0.29" />
+                        <stop offset="0.942708" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="e808" x1="20.1" y1="6" x2="20.1" y2="13" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#EA9FAA" />
+                        <stop offset="1" stop-color="#FA7E90" />
+                    </linearGradient>
+                    <linearGradient id="e809" x1="20.1" y1="6" x2="20.1" y2="13" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="white" />
+                        <stop offset="1" stop-color="white" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="e810" x1="12" y1="9.53431" x2="21.3784" y2="9.4172"
+                        gradientUnits="userSpaceOnUse">
+                        <stop stop-opacity="0.51" />
+                        <stop offset="0.291372" stop-opacity="0.26" />
+                        <stop offset="0.932292" stop-opacity="0" />
+                    </linearGradient>
+                    <clipPath id="e798">
+                        <rect width="40" height="40" fill="white" />
+                    </clipPath>
+                </defs>
+            </svg>
+        </div>
+        <button id="color-trigger" class="color-trigger" aria-label="Choose color"
+            style="background: #000000;"></button>
         <input type="range" id="penSize" min="1" max="20" value="3">
-        <button class="dock-action" id="clear-all">Clear All</button>
+        <button class="dock-action" id="clear-all">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <path d="M3 6h18" />
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                <line x1="10" y1="11" x2="10" y2="17" />
+                <line x1="14" y1="11" x2="14" y2="17" />
+            </svg>
+        </button>
     </div>
+
+    <div id="color-popover" class="toolbar color-popover" hidden>
+        <button class="swatch active" data-color="#000000" style="background:#000000" aria-label="Black"></button>
+        <button class="swatch" data-color="#ef4444" style="background:#ef4444" aria-label="Red"></button>
+        <button class="swatch" data-color="#2563eb" style="background:#2563eb" aria-label="Blue"></button>
+        <button class="swatch" data-color="#16a34a" style="background:#16a34a" aria-label="Green"></button>
+        <button class="swatch" data-color="#eab308" style="background:#eab308" aria-label="Yellow"></button>
+        <button class="swatch" data-color="#a855f7" style="background:#a855f7" aria-label="Purple"></button>
+        <input type="color" id="penColor" value="#000000" title="Custom color">
+    </div>
+
 
     <canvas id="board" style="display: block;background:#EBF0EC;"></canvas>
 
@@ -189,9 +855,9 @@
         const canvas = document.getElementById('board');
         const ctx = canvas.getContext('2d');
 
-        const camera= {x:0,y:0};
-        let isPanning=false;
-        let panStart={x:0,y:0};
+        const camera = { x: 0, y: 0 };
+        let isPanning = false;
+        let panStart = { x: 0, y: 0 };
 
         canvas.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -312,20 +978,20 @@
                 ctx.fillStyle = '#FF0000';
                 ctx.lineWidth = 1;
 
-                let closestT=item.length;
-                let hitMirror= null;
+                let closestT = item.length;
+                let hitMirror = null;
 
                 for (const m of items) {
-                    const t = m.type=== "mirror" ? intersectMirror(m,item) : null;
-                    if (t!=null && t<closestT) {
-                        closestT=t;
-                        hitMirror=m;
+                    const t = m.type === "mirror" ? intersectMirror(m, item) : null;
+                    if (t != null && t < closestT) {
+                        closestT = t;
+                        hitMirror = m;
                     }
                 }
 
-                const endX= item.x + closestT* Math.cos(item.angle);
-                const endY= item.y +closestT*Math.sin(item.angle);
-                
+                const endX = item.x + closestT * Math.cos(item.angle);
+                const endY = item.y + closestT * Math.sin(item.angle);
+
                 ctx.beginPath();
                 const t = tip(item);
                 ctx.moveTo(item.x, item.y);
@@ -333,7 +999,7 @@
                 ctx.stroke();
 
                 arrowhead(((endX + item.x) / 2), ((endY + item.y) / 2), item.angle);
-                arrowhead(endX,endY, item.angle);
+                arrowhead(endX, endY, item.angle);
 
 
                 ctx.beginPath();
@@ -341,24 +1007,24 @@
                 ctx.fill();
 
                 if (hitMirror) {
-                    const midAngle= hitMirror.subtype==="concave" ? 0:Math.PI;
+                    const midAngle = hitMirror.subtype === "concave" ? 0 : Math.PI;
                     const cx = hitMirror.x - hitMirror.radius * Math.cos(midAngle);
                     const cy = hitMirror.y - hitMirror.radius * Math.sin(midAngle);
-                    
-                    const normal = Math.atan2(endY-cy,endX-cx);
-                    const reflectedAngle= 2 * normal - item.angle -Math.PI;
 
-                    const reflectedLength=300;
-                    const reflectedEndx= endX+ reflectedLength * Math.cos(reflectedAngle);
-                    const reflectedEndy= endY+reflectedLength*Math.sin(reflectedAngle);
+                    const normal = Math.atan2(endY - cy, endX - cx);
+                    const reflectedAngle = 2 * normal - item.angle - Math.PI;
+
+                    const reflectedLength = 300;
+                    const reflectedEndx = endX + reflectedLength * Math.cos(reflectedAngle);
+                    const reflectedEndy = endY + reflectedLength * Math.sin(reflectedAngle);
 
                     ctx.beginPath();
-                    ctx.moveTo(endX,endY);
-                    ctx.lineTo(reflectedEndx,reflectedEndy);
+                    ctx.moveTo(endX, endY);
+                    ctx.lineTo(reflectedEndx, reflectedEndy);
                     ctx.stroke();
 
                     arrowhead(((endX + reflectedEndx) / 2), ((endY + reflectedEndy) / 2), reflectedAngle);
-                    arrowhead(reflectedEndx,reflectedEndy, reflectedAngle);
+                    arrowhead(reflectedEndx, reflectedEndy, reflectedAngle);
 
                 }
 
@@ -379,17 +1045,17 @@
         }
 
         function drawDotGrid() {
-            const spacing=30;
-            const dotRadius=1.2;
-            ctx.fillStyle="#30323450";
+            const spacing = 30;
+            const dotRadius = 1.2;
+            ctx.fillStyle = "#30323450";
 
-            const startX= ((camera.x % spacing)+spacing)%spacing;
-            const startY= ((camera.y % spacing)+spacing)%spacing;
+            const startX = ((camera.x % spacing) + spacing) % spacing;
+            const startY = ((camera.y % spacing) + spacing) % spacing;
 
-            for (let x =startX; x<canvas.width; x+=spacing){
-                for (let y = startY; y<canvas.height; y+=spacing) {
+            for (let x = startX; x < canvas.width; x += spacing) {
+                for (let y = startY; y < canvas.height; y += spacing) {
                     ctx.beginPath();
-                    ctx.arc(x,y,dotRadius,0,Math.PI*2);
+                    ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
                     ctx.fill();
                 }
             }
@@ -400,7 +1066,7 @@
             drawDotGrid();
 
             ctx.save();
-            ctx.translate(camera.x,camera.y);
+            ctx.translate(camera.x, camera.y);
 
             for (let i = 0; i < items.length; i++) {
                 drawItem(items[i])
@@ -464,52 +1130,70 @@
 
         function mousePos(e) {
             const r = canvas.getBoundingClientRect();
-            return { x: (e.clientX - r.left)-camera.x, y:( e.clientY - r.top) - camera.y };
+            return { x: (e.clientX - r.left) - camera.x, y: (e.clientY - r.top) - camera.y };
         }
 
         let activeItem = null;
         let part = null;
         let selected = null;
         let placing = null;
-        let mode = 'move';
+        let mode = 'select';
+        let lastPen = 'pencil';
+
 
         const penTypes = {
             pencil: { color: '#000000', size: 3, alpha: 1, blend: 'source-over', cap: 'round' },
-            highlighter: { color: '#ffe600', size: 20, alpha: 0.5, blend: 'multiply', cap: 'square' },
-            eraser: { color: '#ffffff', size: 10 }
+            highlighter: { color: '#D7AFFDFF', size: 20, alpha: 0.5, blend: 'multiply', cap: 'square' },
+            eraser: { color: '#EBF0EC', size: 10 }
+        }
+
+        const isPen = () => mode in penTypes;
+
+        function restCursor() {
+            canvas.style.cursor = isPen() ? 'none' : mode === "pan" ? 'grab' : 'default';
         }
 
         function setMode(newMode) {
             mode = newMode
-            canvas.style.cursor = (mode === 'move') ? 'grab' : 'crosshair';
+            if (isPen()) lastPen = mode;
+
             for (const t of document.querySelectorAll('.pen-tool')) {
                 t.classList.toggle('active', t.dataset.tool === mode);
             }
-            if (mode != 'move') {
+            for (const b of document.querySelectorAll('.mode-btn')) {
+                const on = b.dataset.mode === mode;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-checked', on);
+            }
+            if (isPen()) {
                 document.getElementById('penColor').value = penTypes[mode].color;
+                colorTrigger.style.background = penTypes[mode].color;
                 document.getElementById('penSize').value = penTypes[mode].size;
             }
-        }
+            if (mode != 'select') { selected = null; draw(); }
+            restCursor();
+            updateBrush();
 
+            colorTrigger.style.display= (mode==='eraser')? 'none':'block'
+        }
         for (const t of document.querySelectorAll('.pen-tool')) {
-            t.addEventListener('click', () => setMode(mode === t.dataset.tool ? 'move' : t.dataset.tool));
+            t.addEventListener('click', () => setMode(mode === t.dataset.tool ? 'select' : t.dataset.tool));
         }
 
         document.getElementById('penColor').addEventListener('input', e => {
-            if (mode !== 'move') penTypes[mode].color = e.target.value;
+            if (isPen()) penTypes[mode].color = e.target.value;
         })
 
         document.getElementById('penSize').addEventListener('input', e => {
-            if (mode !== 'move') penTypes[mode].size = +e.target.value;
+            if (isPen()) penTypes[mode].size = +e.target.value;
         })
 
         const brush = document.getElementById('brush');
         let overCanvas = false;
 
         function updateBrush() {
-            if (mode === 'move') {
+            if (!isPen()) {
                 brush.style.display = 'none';
-                canvas.style.cursor = 'grab';
                 return;
             }
 
@@ -530,7 +1214,11 @@
         });
 
         for (const tool of document.querySelectorAll('.tool')) {
-            tool.addEventListener('mousedown', () => { placing = tool.dataset.kind });
+            tool.addEventListener('mousedown', () => {
+                placing = tool.dataset.kind;
+                setMode('select');
+
+            });
         }
 
         function findHitbox(m) {
@@ -550,13 +1238,18 @@
             return null;
         }
 
+        function startPan(e) {
+            isPanning = true;
+            panStart = { x: e.clientX - camera.x, y: e.clientY - camera.y };
+            canvas.style.cursor = 'grabbing';
+        }
+
         canvas.addEventListener('mousedown', e => {
-            if (e.button===1 || e.button==2){
-                isPanning=true;
-                panStart = {x:e.clientX-camera.x,y:e.clientY-camera.y};
+            if (e.button === 1 || e.button == 2) {
+                startPan(e);
                 return;
             }
-            if (mode !== 'move') {
+            if (isPen()) {
                 const m = mousePos(e);
                 const look = penTypes[mode];
                 const stroke = {
@@ -569,26 +1262,24 @@
                 draw();
                 return;
             }
-            const hitbox = findHitbox(mousePos(e));
-            if (hitbox) { activeItem = hitbox.item; part = hitbox.part; selected = hitbox.item; draw(); return;}
-            selected = null;
 
-            isPanning=true;
-            panStart={x:e.clientX-camera.x,y:e.clientY-camera.y};
-            canvas.style.cursor="grabbing";
+            if (mode === "pan") { startPan(e); return; }
+
+            const hitbox = findHitbox(mousePos(e));
+            if (hitbox) { activeItem = hitbox.item; part = hitbox.part; selected = hitbox.item; }
+            else selected = null;
             draw();
         });
 
         canvas.addEventListener('mousemove', e => {
-            if (isPanning){
-                camera.x=e.clientX-panStart.x;
-                camera.y=e.clientY-panStart.y;
+            if (isPanning) {
+                camera.x = e.clientX - panStart.x;
+                camera.y = e.clientY - panStart.y;
                 draw();
                 return;
             }
-            if (!activeItem &&mode==='move'){
-                const hover=findHitbox(mousePos(e));
-                canvas.style.cursor = hover? 'move':'grab';
+            if (!activeItem && mode === 'select') {
+                canvas.style.cursor = findHitbox(mousePos(e)) ? 'move' : 'default';
             }
             if (!activeItem) return;
             const m = mousePos(e);
@@ -611,18 +1302,16 @@
         })
 
         window.addEventListener('mouseup', e => {
-            isPanning=false;
-            if (mode==='move'){
-                canvas.style.cursor='grab';
-            }
+            isPanning = false;
+            restCursor();
             if (placing) {
                 const r = canvas.getBoundingClientRect();
 
-                if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >=r.top && e.clientY<=r.bottom){
+                if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
                     const m = mousePos(e);
-                    const item=createItem(placing,m.x,m.y);
+                    const item = createItem(placing, m.x, m.y);
                     items.push(item);
-                    selected=item;
+                    selected = item;
                     draw();
                 }
                 placing = null;
@@ -639,7 +1328,7 @@
             }
         })
 
-        const dockBtns = document.querySelectorAll('.dock-btn');
+        const dockBtns = document.querySelectorAll('.dock-btn[data-target]');
         const toolbars = document.querySelectorAll('.toolbar');
 
         dockBtns.forEach(btn => {
@@ -654,6 +1343,14 @@
                 if (!isAlreadyOpen) {
                     targetToolbar.hidden = false;
                     btn.classList.add('active');
+
+                    if (targetId === 'pens') {
+                        setMode(lastPen);
+                    }
+                } else {
+                    if (targetId === 'pens') {
+                        setMode('select');
+                    }
                 }
 
             })
@@ -666,16 +1363,65 @@
             draw();
         });
 
-        function resizeCanvas(){
-            canvas.width=window.innerWidth;
-            canvas.height=window.innerHeight;
+        document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
+            setMode(b.dataset.mode);
+            document.getElementById('pens').hidden = true;
+            document.getElementById('open-pens').classList.remove('active')
+        }));
+
+        const penColorInput = document.getElementById('penColor');
+        const colorTrigger = document.getElementById('color-trigger');
+        const colorPopover = document.getElementById('color-popover');
+
+        colorTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            colorPopover.hidden = !colorPopover.hidden;
+        });
+
+        function applyInkColor(color) {
+            penColorInput.value = color;
+            colorTrigger.style.background = color;
+            if (isPen()) {
+                penTypes[mode].color = color;
+                const activeBtn = document.querySelector(`.pen-tool[data-tool="${mode}"]`);
+                if (activeBtn && mode != 'eraser') {
+                    activeBtn.style.setProperty('--pen', color);
+                }
+                updateBrush();
+            }
+        }
+
+        document.querySelectorAll('#color-popover .swatch').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const color = btn.dataset.color;
+                applyInkColor(color);
+                document.querySelectorAll('#color-popover .swatch').forEach(s => s.classList.remove('active'));
+                btn.classList.add('active');
+                colorPopover.hidden = true;
+            });
+        });
+
+        penColorInput.addEventListener('input', e => {
+            applyInkColor(e.target.value);
+            document.querySelectorAll('#color-popover .swatch').forEach(s => s.classList.remove('active'));
+        });
+
+        window.addEventListener('mousedown', (e) => {
+            if (!colorPopover.contains(e.target) && e.target !== colorTrigger) {
+                colorPopover.hidden = true;
+            }
+        });
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
             draw();
         }
-        window.addEventListener('resize',resizeCanvas);
+        window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
 
-    draw();
-    canvas.style.cursor = 'grab';
+        draw();
+        setMode('select');
     </script>
 
 </body>
