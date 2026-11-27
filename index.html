@@ -164,15 +164,37 @@
     }
 
 
-    #brush {
+    #custom-cursor {
         position: fixed;
+        left: 0;
+        top: 0;
         pointer-events: none;
-        border: 2px solid #000;
+        display: none;
+        z-index: 200;
+        will-change: transform;
+    }
+
+    #custom-cursor svg.fluent-pointer {
+        display: block;
+        transform: translate(-4px, -2px);
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
+    }
+
+    .wb-nib {
         border-radius: 50%;
         box-sizing: border-box;
         transform: translate(-50%, -50%);
-        display: none;
-        z-index: 15;
+    }
+
+    .wb-nib.pen {
+        border: 1.5px solid #fff;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .wb-nib.eraser {
+        background: rgba(255, 255, 255, 0.65);
+        border: 1.5px solid #1f1f1f;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
     }
 
     #pens {
@@ -470,7 +492,8 @@
                     d="M6 15.5c0 .28.22.5.5.5H11c1.64 0 2.9-.62 3.75-1.57A5.16 5.16 0 0 0 16 11c0-1.23-.41-2.48-1.25-3.43A4.85 4.85 0 0 0 11 6H5.7l2.65-2.65a.5.5 0 1 0-.7-.7l-3.5 3.5a.5.5 0 0 0 0 .7l3.5 3.5a.5.5 0 0 0 .7-.7L5.71 7H11c1.36 0 2.35.5 3 1.24.66.74 1 1.74 1 2.76 0 1.02-.34 2.02-1 2.76A3.86 3.86 0 0 1 11 15H6.5a.5.5 0 0 0-.5.5Z" />
             </svg>
         </button>
-        <button type="button" id="redo-btn" class="dock-btn" role="menu" aria-label="Redo" title="Redo (Ctrl+Y)" disabled>
+        <button type="button" id="redo-btn" class="dock-btn" role="menu" aria-label="Redo" title="Redo (Ctrl+Y)"
+            disabled>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                 <path
                     d="M14 15.5a.5.5 0 0 1-.5.5H9a4.85 4.85 0 0 1-3.75-1.57A5.16 5.16 0 0 1 4 11c0-1.23.41-2.48 1.25-3.43A4.85 4.85 0 0 1 9 6h5.3l-2.65-2.65a.5.5 0 0 1 .7-.7l3.5 3.5a.5.5 0 0 1 0 .7l-3.5 3.5a.5.5 0 0 1-.7-.7L14.29 7H9c-1.36 0-2.35.5-3 1.24-.66.74-1 1.74-1 2.76 0 1.02.34 2.02 1 2.76.65.74 1.64 1.24 3 1.24h4.5c.28 0 .5.22.5.5Z" />
@@ -478,7 +501,7 @@
         </button>
     </div>
 
-    <div id="brush"></div>
+    <div id="custom-cursor"></div>
 
     <div id="phytoolbar" class="toolbar" hidden>
         <div class="tool" data-kind="concave">
@@ -1291,7 +1314,8 @@
         const isPen = () => mode in penTypes;
 
         function restCursor() {
-            canvas.style.cursor = isPen() ? 'none' : mode === "pan" ? 'grab' : 'default';
+            canvas.style.cursor = 'default';
+            updateBrush();
         }
 
         function setMode(newMode) {
@@ -1329,34 +1353,88 @@
             if (isPen()) penTypes[mode].size = +e.target.value;
         })
 
-        const brush = document.getElementById('brush');
+        const customCursor = document.getElementById('custom-cursor');
         let overCanvas = false;
+        let isHoveringItem = false;
+
+        const SELECT_CURSOR_SVG = `
+        <svg class="fluent-pointer" width="22" height="22" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M6.64 2.29A1 1 0 0 0 5 3.06v14a1 1 0 0 0 1.76.65l3.52-4.07c.28-.33.7-.52 1.13-.52h5.6a1 1 0 0 0 .63-1.77l-11-9.06Z"
+                fill="#1f1f1f" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round" />
+        </svg>`;
+
+        const PLACE_CURSOR_SVG = `
+        <svg class="fluent-pointer" width="24" height="24" viewBox="0 0 24 24" style="transform: translate(-12px, -12px)" aria-hidden="true">
+            <path d="M12 4v16M4 12h16" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+            <path d="M12 4v16M4 12h16" stroke="#1f1f1f" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>`;
+
+        const PAN_OPEN_SVG = `
+        <svg class="fluent-pointer" width="24" height="24" viewBox="0 0 24 24" style="transform: translate(-12px, -12px)" aria-hidden="true">
+            <path d="M8.5 11.5V6.25a1.25 1.25 0 0 1 2.5 0V11V4.75a1.25 1.25 0 0 1 2.5 0V11V5.75a1.25 1.25 0 0 1 2.5 0V11.5V7.75a1.25 1.25 0 0 1 2.5 0v6.75c0 3.04-2.46 5.5-5.5 5.5h-2.1c-2.1 0-3.95-1.15-4.95-2.95l-2.05-3.65a1.3 1.3 0 0 1 2.15-1.45L8.5 14.5v-3Z"
+                fill="#ffffff" stroke="#000000" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+            <path d="M11 8.5v3M13.5 8.5v3M16 9v2.5" stroke="#000000" stroke-width="1.2" stroke-linecap="round" />
+        </svg>`;
+
+        const PAN_GRAB_SVG = `
+        <svg class="fluent-pointer" width="24" height="24" viewBox="0 0 24 24" style="transform: translate(-12px, -12px)" aria-hidden="true">
+            <path d="M7.5 11.5V9.75a1.25 1.25 0 0 1 2.5 0v1.25V9a1.25 1.25 0 0 1 2.5 0v2V9.5a1.25 1.25 0 0 1 2.5 0v1.75V10.5a1.25 1.25 0 0 1 2.5 0v4c0 3.04-2.46 5.5-5.5 5.5h-1.8c-2.25 0-4.2-1.3-5.1-3.3l-1.1-2.55a1.25 1.25 0 0 1 2.1-1.3L7.5 14v-2.5Z"
+                fill="#ffffff" stroke="#000000" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+            <path d="M10 9.75v2M12.5 9.25v2.5M15 9.75v2" stroke="#000000" stroke-width="1.2" stroke-linecap="round" />
+        </svg>`;
+
+        const POINTER_SVG = `
+        <svg class="fluent-pointer" width="22" height="22" viewBox="0 0 24 24" style="transform: translate(-8px, -2px)" aria-hidden="true">
+            <path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V11h1.2a1.5 1.5 0 0 1 1.4 1l.4.8h1.1a1.5 1.5 0 0 1 1.5 1.5v3.2c0 2.5-2 4.5-4.5 4.5h-2.6c-1.8 0-3.4-1-4.2-2.6l-1.9-3.6a1.3 1.3 0 0 1 2.1-1.4L9 16V11Z"
+                fill="#ffffff" stroke="#1f1f1f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+        </svg>`;
+
+
 
         function updateBrush() {
-            if (!isPen()) {
-                brush.style.display = 'none';
+            if (!overCanvas) {
+                customCursor.style.display = 'none';
                 return;
             }
 
-            const look = penTypes[mode]
-            const d = Math.max(6, (mode === "eraser" ? look.size * 2 : look.size) * camera.zoom);
-            brush.style.width = d + 'px';
-            brush.style.height = d + 'px';
-            brush.style.background = (mode === 'eraser') ? 'transparent' : look.color + '33';
-            brush.style.display = overCanvas ? 'block' : 'none';
             canvas.style.cursor = 'none';
+            customCursor.style.display = 'block';
+
+
+            if (isPanning) {
+                customCursor.innerHTML = PAN_GRAB_SVG;
+            } else if (mode === 'pan') {
+                customCursor.innerHTML = PAN_OPEN_SVG;
+            } else if (isPen()) {
+                const look = penTypes[mode];
+                const d = Math.max(8, (mode === 'eraser' ? look.size * 2 : look.size) * camera.zoom);
+                if (mode === 'eraser') {
+                    customCursor.innerHTML = `<div class="wb-nib eraser" style="width:${d}px; height:${d}px;"></div>`;
+                } else {
+                    customCursor.innerHTML = `<div class="wb-nib pen" style="width:${d}px; height:${d}px; background:${look.color};"></div>`;
+                }
+            } else if (placing) {
+                customCursor.innerHTML = PLACE_CURSOR_SVG;
+            } else if (isHoveringItem || (activeItem && part != 'draw')) {
+                customCursor.innerHTML = POINTER_SVG;
+            } else {
+                customCursor.innerHTML = SELECT_CURSOR_SVG;
+
+            }
+
         }
 
-        canvas.addEventListener('mouseenter', () => { overCanvas = true, updateBrush(); });
-        canvas.addEventListener('mouseleave', () => { overCanvas = false, updateBrush(); });
-        canvas.addEventListener('mousemove', e => {
-            brush.style.left = e.clientX + 'px';
-            brush.style.top = e.clientY + 'px';
+
+        canvas.addEventListener('mouseenter', () => { overCanvas = true; updateBrush(); });
+        canvas.addEventListener('mouseleave', () => { overCanvas = false; updateBrush(); });
+        window.addEventListener('mousemove', e => {
+            customCursor.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
         });
 
         for (const tool of document.querySelectorAll('.tool')) {
             tool.addEventListener('mousedown', () => {
                 placing = tool.dataset.kind;
+                updateBrush();
                 setMode('select');
 
             });
@@ -1383,7 +1461,7 @@
         function startPan(e) {
             isPanning = true;
             panStart = { x: e.clientX - camera.x, y: e.clientY - camera.y };
-            canvas.style.cursor = 'grabbing';
+            updateBrush();
         }
 
         canvas.addEventListener('mousedown', e => {
@@ -1426,8 +1504,12 @@
                 draw();
                 return;
             }
-            if (!activeItem && mode === 'select') {
-                canvas.style.cursor = findHitbox(mousePos(e)) ? 'move' : 'default';
+            if (!activeItem && mode === 'select' && !placing) {
+                const hovering = Boolean(findHitbox(mousePos(e)));
+                if (hovering !== isHoveringItem) {
+                    isHoveringItem = hovering;
+                    updateBrush();
+                }
             }
             if (!activeItem) return;
             const m = mousePos(e);
@@ -1460,7 +1542,6 @@
 
         window.addEventListener('mouseup', e => {
             isPanning = false;
-            restCursor();
             if (placing) {
                 const r = canvas.getBoundingClientRect();
 
@@ -1476,6 +1557,8 @@
             }
             activeItem = null;
             part = null;
+            restCursor();
+
         })
 
         window.addEventListener('keydown', e => {
@@ -1487,7 +1570,7 @@
             }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
                 e.preventDefault();
-                e.shiftKey? redo():undo();
+                e.shiftKey ? redo() : undo();
             } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
                 e.preventDefault();
                 redo();
@@ -1524,6 +1607,7 @@
 
         document.getElementById('clear-all').addEventListener('click', () => {
             if (!confirm('Clear the full board?')) return;
+            saveHistory();
             items.length = 0;
             selected = null;
             draw();
@@ -1649,7 +1733,7 @@
             draw();
 
         })
-
+        updateBrush();
         draw();
         setMode('select');
     </script>
