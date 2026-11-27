@@ -546,7 +546,7 @@
         </div>
 
         <div class="toolbar-divider" aria-hidden="true"></div>
-        
+
         <div class="tool" data-kind="rect" title="Rectangle">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
                 <path
@@ -1017,9 +1017,8 @@
         <button class="swatch" data-color="#16a34a" style="background:#16a34a" aria-label="Green"></button>
         <button class="swatch" data-color="#eab308" style="background:#eab308" aria-label="Yellow"></button>
         <button class="swatch" data-color="#a855f7" style="background:#a855f7" aria-label="Purple"></button>
-        <input type="color" id="penColor" value="#000000" title="Custom color">
+        <input type="color" id="penColor" value="#000" title="Custom color">
     </div>
-
 
     <canvas id="board" style="display: block;background:#EBF0EC;"></canvas>
 
@@ -1306,6 +1305,7 @@
                 inkCtx.stroke();
                 inkCtx.globalAlpha = 1;
                 inkCtx.globalCompositeOperation = 'source-over';
+
             } else if (item.type == 'shape') {
                 const { x, y, w, h, subtype } = item;
                 const hw = w / 2, hh = h / 2
@@ -1402,7 +1402,7 @@
                 ctx.save();
                 ctx.translate(camera.x, camera.y);
                 ctx.scale(camera.zoom, camera.zoom);
-                ctx.strokeStyle = 'orange';
+                ctx.strokeStyle = '#2563eb';
                 ctx.lineWidth = 2 / camera.zoom;
                 ctx.setLineDash([5 / camera.zoom, 4 / camera.zoom]);
 
@@ -1759,8 +1759,11 @@
                 return;
             }
             if (part === 'tip') {
-                activeItem.angle = Math.atan2(m.y - activeItem.y, m.x - activeItem.x)
-                activeItem.length = Math.hypot(m.x - activeItem.x, m.y - activeItem.y)
+                let angle = Math.atan2(m.y - activeItem.y, m.x - activeItem.x);
+                if (e.shiftKey) angle = Math.round(angle / (Math.PI / 12)) * (Math.PI / 12);
+                activeItem.angle = angle;
+                activeItem.length = Math.hypot(m.x - activeItem.x, m.y - activeItem.y);
+
             } else if (part === 'resize') {
                 activeItem.radius = Math.max(100, Math.abs(m.x - activeItem.x));
             } else if (part === 'shape-resize') {
