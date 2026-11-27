@@ -994,7 +994,7 @@
             redoStack.push(structuredClone(items));
             const prev = undoStack.pop();
             items.splice(0, items.length, ...prev);
-            selected = null;
+            selectedItems.clear();
             updateStateBtns();
             draw();
         }
@@ -1004,7 +1004,7 @@
             undoStack.push(structuredClone(items));
             const next = redoStack.pop();
             items.splice(0, items.length, ...next);
-            selected = null;
+            selectedItems.clear();
             updateStateBtns();
             draw();
         }
@@ -1064,6 +1064,36 @@
                 x: ray.x + ray.length * Math.cos(ray.angle),
                 y: ray.y + ray.length * Math.sin(ray.angle)
             }
+        }
+
+        function getItemBounds(item) {
+            if (item.type === 'stroke') {
+                let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+                for (const p of item.points) {
+                    minX = Math.min(minX, p.x);
+                    minY = Math.min(minY, p.y);
+                    maxX = Math.max(maxX, p.x);
+                    maxY = Math.max(maxY, p.y);
+                }
+                return { minX, minY, maxX, maxY };
+
+            }
+            if (item.type === 'ray') {
+                const t = tip(item);
+                return {
+                    minX: Math.min(item.x, t.x), minY: Math.min(item.y, t.y), maxX: Math.max(item.x, t.x), maxY: Math.max(item.y, t.y)
+                };
+            }
+            return {
+                minX: item.x - item.radius * 0.3,
+                minY: item.y - item.radius * 0.5,
+                maxX: item.x + item.radius * 0.3,
+                maxY: item.y + item.radius * 0.5
+            };
+        }
+
+        function boxesOverlap(a, b) {
+            return a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
         }
 
         function drawItem(item) {
@@ -1234,15 +1264,37 @@
 
             ctx.drawImage(inkCanvas, 0, 0);
 
-            if (selected) {
+            if (selectedItems.size > 0) {
                 ctx.save();
                 ctx.translate(camera.x, camera.y);
                 ctx.scale(camera.zoom, camera.zoom);
                 ctx.strokeStyle = 'orange';
-                ctx.lineWidth = 3 / camera.zoom;
-                ctx.beginPath();
-                ctx.arc(selected.x, selected.y, 14, 0, 7);
-                ctx.stroke();
+                ctx.lineWidth = 2 / camera.zoom;
+                ctx.setLineDash([5 / camera.zoom, 4 / camera.zoom]);
+
+                for (const item of selectedItems) {
+                    const b = getItemBounds(item);
+                    const pad = 8 / camera.zoom;
+                    ctx.strokeRect(b.minX - pad, b.minY - pad, (b.maxX - b.minX) + pad * 2, (b.maxY - b.minY) + pad * 2);
+                }
+                ctx.restore();
+            }
+
+            if (selectionBox) {
+                ctx.save();
+                ctx.translate(camera.x, camera.y);
+                ctx.scale(camera.zoom, camera.zoom);
+
+                const x = Math.min(selectionBox.startX, selectionBox.currX);
+                const y = Math.min(selectionBox.startY, selectionBox.currY);
+                const w = Math.abs(selectionBox.currX - selectionBox.startX);
+                const h = Math.abs(selectionBox.currY - selectionBox.startY);
+
+                ctx.fillStyle = 'rgba(37, 99, 235, 0.12)';
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 1.5 / camera.zoom;
+                ctx.fillRect(x, y, w, h);
+                ctx.strokeRect(x, y, w, h);
                 ctx.restore();
             }
         }
@@ -1299,7 +1351,9 @@
 
         let activeItem = null;
         let part = null;
-        let selected = null;
+        let selectedItems = new Set();
+        let selectionBox = null;
+        let dragStart = null;
         let placing = null;
         let mode = 'select';
         let lastPen = 'pencil';
@@ -1335,7 +1389,7 @@
                 colorTrigger.style.background = penTypes[mode].color;
                 document.getElementById('penSize').value = penTypes[mode].size;
             }
-            if (mode != 'select') { selected = null; draw(); }
+            if (mode != 'select') { selectedItems.clear(); draw(); }
             restCursor();
             updateBrush();
 
@@ -1388,8 +1442,6 @@
             <path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V11h1.2a1.5 1.5 0 0 1 1.4 1l.4.8h1.1a1.5 1.5 0 0 1 1.5 1.5v3.2c0 2.5-2 4.5-4.5 4.5h-2.6c-1.8 0-3.4-1-4.2-2.6l-1.9-3.6a1.3 1.3 0 0 1 2.1-1.4L9 16V11Z"
                 fill="#ffffff" stroke="#1f1f1f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
         </svg>`;
-
-
 
         function updateBrush() {
             if (!overCanvas) {
@@ -1455,6 +1507,14 @@
                 if (Math.hypot(m.x - cx, m.y - item.y) < grab) return { item, part: 'resize' };
                 if (Math.abs(m.x - item.x) < 40 && Math.abs(m.y - item.y) < item.radius * 0.5) return { item, part: 'body' }
             }
+            for (const item of selectedItems){
+                if (item.type !=='stroke') continue;
+                const b = getItemBounds(item);
+                const pad = 8/camera.zoom;
+                if (m.x >= b.minX - pad && m.x <= b.maxX+pad && m.y >= b.minY - pad && m.y <= b.maxY + pad){
+                    return {item, part:'body'};
+                }
+            }
             return null;
         }
 
@@ -1479,21 +1539,29 @@
                 items.push(stroke);
                 activeItem = stroke;
                 part = 'draw';
-                selected = null;
+                selectedItems.clear();
                 draw();
                 return;
             }
 
             if (mode === "pan") { startPan(e); return; }
 
-            const hitbox = findHitbox(mousePos(e));
-            if (hitbox) {
+            const m = mousePos(e);
+            const hitBox = findHitbox(m);
+
+            if (hitBox) {
                 saveHistory();
-                activeItem = hitbox.item;
-                part = hitbox.part;
-                selected = hitbox.item;
+                if (!selectedItems.has(hitBox.item)) {
+                    if (!e.shiftKey) selectedItems.clear();
+                    selectedItems.add(hitBox.item);
+                }
+                activeItem = hitBox.item;
+                part = hitBox.part;
+                dragStart = m;
+            } else {
+                if (!e.shiftKey) selectedItems.clear();
+                selectionBox = { startX: m.x, startY: m.y, currX: m.x, currY: m.y };
             }
-            else selected = null;
             draw();
         });
 
@@ -1504,6 +1572,28 @@
                 draw();
                 return;
             }
+            if (selectionBox) {
+                const m = mousePos(e);
+                selectionBox.currX = m.x;
+                selectionBox.currY = m.y;
+
+                const marquee = {
+                    minX: Math.min(selectionBox.startX, selectionBox.currX),
+                    minY: Math.min(selectionBox.startY, selectionBox.currY),
+                    maxX: Math.max(selectionBox.startX, selectionBox.currX),
+                    maxY: Math.max(selectionBox.startY, selectionBox.currY)
+                };
+
+                if (!e.shiftKey) selectedItems.clear();
+                for (const item of items) {
+                    if (boxesOverlap(marquee, getItemBounds(item))) {
+                        selectedItems.add(item);
+                    }
+                }
+                draw();
+                return;
+            }
+
             if (!activeItem && mode === 'select' && !placing) {
                 const hovering = Boolean(findHitbox(mousePos(e)));
                 if (hovering !== isHoveringItem) {
@@ -1534,8 +1624,17 @@
             } else if (part === 'resize') {
                 activeItem.radius = Math.max(100, Math.abs(m.x - activeItem.x));
             } else {
-                activeItem.x = m.x;
-                activeItem.y = m.y;
+                const dx = m.x - dragStart.x;
+                const dy = m.y - dragStart.y;
+                for (const item of selectedItems) {
+                    if (item.type === 'stroke') {
+                        for (const p of item.points) { p.x += dx; p.y += dy; }
+                    } else {
+                        item.x += dx;
+                        item.y += dy;
+                    }
+                }
+                dragStart = m;
             }
             draw()
         })
@@ -1550,22 +1649,27 @@
                     const item = createItem(placing, m.x, m.y);
                     saveHistory();
                     items.push(item);
-                    selected = item;
-                    draw();
+                    selectedItems.clear();
+                    selectedItems.add(item);
                 }
                 placing = null;
             }
+            selectionBox = null;
+            dragStart = null;
             activeItem = null;
             part = null;
             restCursor();
+            draw();
 
         })
 
         window.addEventListener('keydown', e => {
-            if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
+            if ((e.key === 'Delete' || e.key === 'Backspace') && selectedItems.size > 0) {
                 saveHistory();
-                items.splice(items.indexOf(selected), 1);
-                selected = null;
+                for (let i = items.length - 1; i >= 0; i--) {
+                    if (selectedItems.has(items[i])) items.splice(i, 1);
+                }
+                selectedItems.clear();
                 draw();
             }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
@@ -1609,7 +1713,7 @@
             if (!confirm('Clear the full board?')) return;
             saveHistory();
             items.length = 0;
-            selected = null;
+            selectedItems.clear();
             draw();
         });
 
