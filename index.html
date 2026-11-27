@@ -355,12 +355,53 @@
         box-shadow: var(--boxShadow);
         z-index: 110;
     }
+
+    .zoom-dock {
+        position: fixed;
+        right: 12px;
+        bottom: 12px;
+        padding: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        background-color: var(--buttonDefaultBackground);
+        border-radius: var(--borderRadius);
+        box-shadow: var(--boxShadow);
+        z-index: var(--zIndexChrome);
+    }
+
+    .zoom-pct {
+        font-size: 11px;
+        font-weight: 600;
+        user-select: none;
+        color: #1f1f1f;
+        font-family: inherit;
+    }
+
+    .undoredo-dock {
+        position: fixed;
+        left: 12px;
+        bottom: 12px;
+        padding: 4px;
+        display: flex;
+        gap: 0;
+        background-color: var(--buttonDefaultBackground);
+        border-radius: var(--borderRadius);
+        box-shadow: var(--boxShadow);
+        z-index: var(--zIndexChrome);
+    }
+
+    .dock-btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+        pointer-events: none;
+    }
 </style>
 
 <body style="margin:0; display: flex;">
 
     <div class="main-dock" role="menubar">
-        <button class="dock-btn mode-btn" data-mode="select" aria-label="Select">
+        <button class="dock-btn mode-btn" data-mode="select" aria-label="Select" title="Select">
             <span class="ico o"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                     <path
                         d="M5 3.06a1 1 0 0 1 1.64-.77l11 9.06a1 1 0 0 1-.63 1.77h-5.6c-.43 0-.85.19-1.13.52L6.76 17.7A1 1 0 0 1 5 17.06v-14Zm12 9.06L6 3.06v14l3.52-4.08a2.5 2.5 0 0 1 1.9-.86H17Z" />
@@ -370,13 +411,13 @@
                         d="M6.64 2.29A1 1 0 0 0 5 3.06v14a1 1 0 0 0 1.76.65l3.52-4.07c.28-.33.7-.52 1.13-.52h5.6a1 1 0 0 0 .63-1.77l-11-9.06Z" />
                 </svg></span>
         </button>
-        <button class="dock-btn mode-btn" data-mode="pan" aria-label="pan">
+        <button class="dock-btn mode-btn" data-mode="pan" aria-label="pan" title="Pan">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                 <path
                     d="M16 12.02c0 1.06-.2 2.1-.6 3.08l-.6 1.42a2.55 2.55 0 0 1-1.17 1.29c-.27.14-.56.21-.86.21h-2.55c-.77 0-1.49-.41-1.87-1.08-.5-.87-1.02-1.7-1.72-2.43l-1.32-1.39c-.44-.46-.97-.84-1.49-1.23l-.59-.45a.6.6 0 0 1-.23-.47c0-.75.54-1.57 1.22-1.79A3.34 3.34 0 0 1 7 9.47V4.5a1.5 1.5 0 0 1 2.05-1.4 1.5 1.5 0 0 1 2.9 0A1.5 1.5 0 0 1 14 4.5v.09A1.5 1.5 0 0 1 16 6v6.02ZM12 4.5v4a.5.5 0 0 1-1 0v-5a.5.5 0 0 0-1 0v5a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.85.37h-.01c-.22-.22-.44-.44-.72-.58-.7-.35-2.22-.57-2.4.5l.53.4c.52.4 1.04.78 1.48 1.24l1.33 1.38c.75.79 1.31 1.7 1.85 2.63.21.36.6.58 1.01.58h2.55c.13 0 .27-.03.4-.1.32-.17.57-.44.71-.78l.59-1.42c.35-.86.53-1.78.53-2.7V6a.5.5 0 0 0-1 0v3.5a.5.5 0 0 1-1 0v-5a.5.5 0 0 0-1 0Z" />
             </svg>
         </button>
-        <button id="open-pens" class="dock-btn" data-target="pens" aria-label="Ink mode">
+        <button id="open-pens" class="dock-btn" data-target="pens" aria-label="Ink mode" title="Pens">
             <span class="ico o"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
                     <path
                         d="M12.02 2.77a2.44 2.44 0 1 1 3.46 3.46L14.2 7.5l.08.09a2 2 0 0 1 0 2.82l-1.44 1.44a.5.5 0 0 1-.7-.7l1.44-1.44a1 1 0 0 0 0-1.42l-.09-.08-6.65 6.64a.5.5 0 0 1-.23.14l-4 1a.5.5 0 0 1-.6-.65l1.26-3.75a.5.5 0 0 1 .12-.2l8.62-8.62Zm2.75.7a1.44 1.44 0 0 0-2.04 0l-8.54 8.55-.93 2.77 2.98-.74 8.53-8.53c.57-.56.57-1.48 0-2.04ZM3.22 16.88l.05.03C4 17.44 5.1 18 6.5 18c.74 0 1.42-.26 2.03-.6.6-.35 1.16-.8 1.66-1.2l.12-.1c.46-.37.86-.7 1.23-.91.4-.24.64-.27.8-.22.27.1.42.3.68 1.17.09.3.24.61.47.87.23.26.57.49 1.01.49.47 0 .94-.23 1.3-.44a12.61 12.61 0 0 0 .97-.64 4.6 4.6 0 0 1 .82-.42l.04-.02h.01a.5.5 0 0 0-.28-.96h-.01l-.02.01a2.35 2.35 0 0 0-.31.12c-.2.09-.47.22-.8.43l-.33.23c-.19.13-.38.26-.6.39-.33.2-.6.3-.79.3-.06 0-.15-.03-.26-.15-.11-.13-.2-.31-.26-.5-.24-.8-.5-1.55-1.32-1.82-.59-.2-1.16.02-1.63.3-.44.25-.9.63-1.34.99l-.13.1c-.5.41-1 .8-1.53 1.1-.52.3-1.02.48-1.53.48-.75 0-1.4-.2-1.93-.47l-1.35.34Z" />
@@ -387,7 +428,7 @@
                         d="M12.02 2.77a2.44 2.44 0 1 1 3.46 3.46L14.2 7.5l.08.09a2 2 0 0 1 0 2.82l-1.44 1.44a.5.5 0 0 1-.7-.7l1.44-1.44a1 1 0 0 0 0-1.42l-.09-.08-6.65 6.64a.5.5 0 0 1-.23.14l-4 1a.5.5 0 0 1-.6-.65l1.26-3.75a.5.5 0 0 1 .12-.2l8.62-8.62ZM3.27 16.9c-.02 0-.04-.02-.05-.03l1.35-.34c.53.27 1.18.47 1.93.47.5 0 1.01-.18 1.53-.47.53-.3 1.03-.7 1.53-1.1l.13-.11c.44-.36.9-.74 1.34-1 .47-.27 1.04-.49 1.63-.3.82.28 1.08 1.04 1.32 1.84.05.18.15.36.26.49.11.12.2.15.26.15.19 0 .46-.1.8-.3a9.43 9.43 0 0 0 .93-.62 5.6 5.6 0 0 1 1.1-.55h.03l.14.47-.14-.48a.5.5 0 0 1 .28.96 2.74 2.74 0 0 0-.21.08 4.6 4.6 0 0 0-.92.54l-.7.46a2.7 2.7 0 0 1-1.31.44c-.44 0-.78-.23-1-.49a2.33 2.33 0 0 1-.48-.87c-.26-.87-.41-1.08-.68-1.17-.16-.05-.4-.02-.8.22-.37.21-.77.54-1.23.92l-.12.1c-.5.4-1.06.84-1.66 1.19-.6.34-1.29.6-2.03.6a5.49 5.49 0 0 1-3.23-1.1Z" />
                 </svg></span>
         </button>
-        <button id="open-items" class="dock-btn" data-target="phytoolbar" aria-label="Items">
+        <button id="open-items" class="dock-btn" data-target="phytoolbar" aria-label="Items" title="Items/Shapes">
 
             <svg width="20" height="20" aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"
                 xmlns="http://www.w3.org/2000/svg">
@@ -396,6 +437,47 @@
             </svg>
         </button>
     </div>
+
+    <div id="zoom" class="zoom-dock" role="menu" aria-label="zoom-canvas">
+        <button type="button" id="zoom-in" class="dock-btn" aria-label="Zoom in" title="Zoom in">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                    d="M8.5 5.5c.28 0 .5.22.5.5v2h2a.5.5 0 0 1 0 1H9v2a.5.5 0 0 1-1 0V9H6a.5.5 0 0 1 0-1h2V6c0-.28.22-.5.5-.5Zm0-3.5a6.5 6.5 0 0 1 4.94 10.73l3.41 3.42a.5.5 0 0 1-.63.76l-.07-.06-3.42-3.41A6.5 6.5 0 1 1 8.5 2Zm0 1a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z" />
+            </svg>
+        </button>
+        <button type="button" id="zoom-level" class="dock-btn zoom-pct" aria-label="Reset zoom to 100%"
+            title="Reset to 100%">
+            100%
+        </button>
+        <button type="button" id="zoom-out" class="dock-btn" aria-label="Zoom out" title="Zoom out">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                    d="M11 8a.5.5 0 0 1 0 1H6a.5.5 0 0 1 0-1h5ZM8.5 2a6.5 6.5 0 0 1 4.94 10.73l3.41 3.42a.5.5 0 0 1-.63.76l-.07-.06-3.42-3.41A6.5 6.5 0 1 1 8.5 2Zm0 1a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z" />
+            </svg>
+        </button>
+        <button type="button" id="zoom-fit" class="dock-btn" aria-label="Centre to content" title="Centre">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                    d="M3.86 7.85a.5.5 0 0 0-.72-.7L1.4 8.95a1.5 1.5 0 0 0 0 2.1l1.74 1.8a.5.5 0 0 0 .72-.7l-1.74-1.8a.5.5 0 0 1 0-.7l1.74-1.8Zm3.3-4.7a.5.5 0 1 0 .69.71l1.8-1.74a.5.5 0 0 1 .7 0l1.8 1.74a.5.5 0 0 0 .7-.72l-1.8-1.74a1.5 1.5 0 0 0-2.1 0l-1.8 1.74Zm9.7 4a.5.5 0 1 0-.72.7l1.75 1.8c.18.2.18.51 0 .7l-1.75 1.8a.5.5 0 0 0 .72.7l1.74-1.8a1.5 1.5 0 0 0 0-2.09l-1.74-1.8Zm-9.01 9a.5.5 0 1 0-.7.71l1.81 1.75c.59.56 1.5.56 2.09 0l1.8-1.75a.5.5 0 1 0-.7-.72l-1.8 1.74a.5.5 0 0 1-.7 0l-1.8-1.74ZM8 6a2 2 0 0 0-2 2v4c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2H8ZM7 8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V8Z" />
+            </svg>
+        </button>
+    </div>
+
+    <div id="undoredo-dock" class="undoredo-dock" role="menu" aria-label="Undo/Redo">
+        <button type="button" id="undo-btn" class="dock-btn" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                    d="M6 15.5c0 .28.22.5.5.5H11c1.64 0 2.9-.62 3.75-1.57A5.16 5.16 0 0 0 16 11c0-1.23-.41-2.48-1.25-3.43A4.85 4.85 0 0 0 11 6H5.7l2.65-2.65a.5.5 0 1 0-.7-.7l-3.5 3.5a.5.5 0 0 0 0 .7l3.5 3.5a.5.5 0 0 0 .7-.7L5.71 7H11c1.36 0 2.35.5 3 1.24.66.74 1 1.74 1 2.76 0 1.02-.34 2.02-1 2.76A3.86 3.86 0 0 1 11 15H6.5a.5.5 0 0 0-.5.5Z" />
+            </svg>
+        </button>
+        <button type="button" id="redo-btn" class="dock-btn" role="menu" aria-label="Redo" title="Redo (Ctrl+Y)" disabled>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                    d="M14 15.5a.5.5 0 0 1-.5.5H9a4.85 4.85 0 0 1-3.75-1.57A5.16 5.16 0 0 1 4 11c0-1.23.41-2.48 1.25-3.43A4.85 4.85 0 0 1 9 6h5.3l-2.65-2.65a.5.5 0 0 1 .7-.7l3.5 3.5a.5.5 0 0 1 0 .7l-3.5 3.5a.5.5 0 0 1-.7-.7L14.29 7H9c-1.36 0-2.35.5-3 1.24-.66.74-1 1.74-1 2.76 0 1.02.34 2.02 1 2.76.65.74 1.64 1.24 3 1.24h4.5c.28 0 .5.22.5.5Z" />
+            </svg>
+        </button>
+    </div>
+
     <div id="brush"></div>
 
     <div id="phytoolbar" class="toolbar" hidden>
@@ -857,7 +939,7 @@
         const inkCanvas = document.createElement('canvas');
         const inkCtx = inkCanvas.getContext('2d');
 
-        const camera = { x: 0, y: 0 };
+        const camera = { x: 0, y: 0, zoom: 1 };
         let isPanning = false;
         let panStart = { x: 0, y: 0 };
 
@@ -865,6 +947,47 @@
 
         const items = []
         const SWEEP = 1;
+
+        const undoStack = [];
+        const redoStack = [];
+
+        const undoBtn = document.getElementById('undo-btn');
+        const redoBtn = document.getElementById('redo-btn');
+
+        function updateStateBtns() {
+            undoBtn.disabled = undoStack.length === 0;
+            redoBtn.disabled = redoStack.length === 0;
+        }
+
+        function saveHistory() {
+            undoStack.push(structuredClone(items));
+            if (undoStack.length > 50) undoStack.shift();
+            redoStack.length = 0;
+            updateStateBtns();
+        }
+
+        function undo() {
+            if (undoStack.length === 0) return;
+            redoStack.push(structuredClone(items));
+            const prev = undoStack.pop();
+            items.splice(0, items.length, ...prev);
+            selected = null;
+            updateStateBtns();
+            draw();
+        }
+
+        function redo() {
+            if (redoStack.length === 0) return;
+            undoStack.push(structuredClone(items));
+            const next = redoStack.pop();
+            items.splice(0, items.length, ...next);
+            selected = null;
+            updateStateBtns();
+            draw();
+        }
+
+        undoBtn.addEventListener('click', undo);
+        redoBtn.addEventListener('click', redo);
 
         function drawArcFromMidpoint(ctx, arcMidX, arcMidY, radius, midAngle, sweepAngle) {
             // 1. Step backward from the arc's midpoint by 'radius' to find the circle's center
@@ -899,9 +1022,9 @@
         }
 
         function createItem(kind, x, y) {
-            if (kind == 'concave') return { type: 'mirror', subtype: 'concave', x, y, radius: 300 };
-            if (kind == 'convex') return { type: 'mirror', subtype: 'convex', x, y, radius: 300 };
-            if (kind == 'ray') return { type: 'ray', x, y, angle: 0, length: 300 };
+            if (kind == 'concave') return { type: 'mirror', subtype: 'concave', x, y, radius: 300 / camera.zoom };
+            if (kind == 'convex') return { type: 'mirror', subtype: 'convex', x, y, radius: 300 / camera.zoom };
+            if (kind == 'ray') return { type: 'ray', x, y, angle: 0, length: 300 / camera.zoom };
         }
 
         function arrowhead(x, y, angle) {
@@ -1047,8 +1170,10 @@
         }
 
         function drawDotGrid() {
-            const spacing = 30;
-            const dotRadius = 1.2;
+            const spacing = 30 * camera.zoom;
+
+            if (spacing < 6) return;
+            const dotRadius = Math.max(0.8, 1.2 * camera.zoom);
             ctx.fillStyle = "#30323450";
 
             const startX = ((camera.x % spacing) + spacing) % spacing;
@@ -1071,9 +1196,11 @@
 
             ctx.save();
             ctx.translate(camera.x, camera.y);
+            ctx.scale(camera.zoom, camera.zoom);
 
             inkCtx.save();
             inkCtx.translate(camera.x, camera.y);
+            inkCtx.scale(camera.zoom, camera.zoom);
 
             for (let i = 0; i < items.length; i++) {
                 drawItem(items[i])
@@ -1087,8 +1214,9 @@
             if (selected) {
                 ctx.save();
                 ctx.translate(camera.x, camera.y);
+                ctx.scale(camera.zoom, camera.zoom);
                 ctx.strokeStyle = 'orange';
-                ctx.lineWidth = 3;
+                ctx.lineWidth = 3 / camera.zoom;
                 ctx.beginPath();
                 ctx.arc(selected.x, selected.y, 14, 0, 7);
                 ctx.stroke();
@@ -1143,7 +1271,7 @@
 
         function mousePos(e) {
             const r = canvas.getBoundingClientRect();
-            return { x: (e.clientX - r.left) - camera.x, y: (e.clientY - r.top) - camera.y };
+            return { x: ((e.clientX - r.left) - camera.x) / camera.zoom, y: ((e.clientY - r.top) - camera.y) / camera.zoom };
         }
 
         let activeItem = null;
@@ -1156,7 +1284,7 @@
 
         const penTypes = {
             pencil: { color: '#000000', size: 3, alpha: 1, blend: 'source-over', cap: 'round' },
-            highlighter: { color: '#D7AFFDFF', size: 20, alpha: 0.5, blend: 'multiply', cap: 'square' },
+            highlighter: { color: '#D7AFFD', size: 20, alpha: 0.5, blend: 'multiply', cap: 'square' },
             eraser: { color: '#EBF0EC', size: 10, alpha: 1, blend: 'destination-out', cap: 'round' }
         }
 
@@ -1211,7 +1339,7 @@
             }
 
             const look = penTypes[mode]
-            const d = Math.max(6, mode === "eraser" ? look.size * 2 : look.size);
+            const d = Math.max(6, (mode === "eraser" ? look.size * 2 : look.size) * camera.zoom);
             brush.style.width = d + 'px';
             brush.style.height = d + 'px';
             brush.style.background = (mode === 'eraser') ? 'transparent' : look.color + '33';
@@ -1235,17 +1363,18 @@
         }
 
         function findHitbox(m) {
+            const grab = 15 / camera.zoom;
             for (const item of items) {
                 if (item.type !== 'ray') continue;
                 const t = tip(item);
-                if (Math.hypot(m.x - t.x, m.y - t.y) < 15) return { item, part: 'tip' };
-                if (Math.hypot(m.x - item.x, m.y - item.y) < 15) return { item, part: 'body' };
+                if (Math.hypot(m.x - t.x, m.y - t.y) < grab) return { item, part: 'tip' };
+                if (Math.hypot(m.x - item.x, m.y - item.y) < grab) return { item, part: 'body' };
             }
             for (const item of items) {
                 if (item.type !== 'mirror') continue;
                 const dir = item.subtype === 'concave' ? -1 : 1;
                 const cx = item.x + dir * item.radius;
-                if (Math.hypot(m.x - cx, m.y - item.y) < 15) return { item, part: 'resize' };
+                if (Math.hypot(m.x - cx, m.y - item.y) < grab) return { item, part: 'resize' };
                 if (Math.abs(m.x - item.x) < 40 && Math.abs(m.y - item.y) < item.radius * 0.5) return { item, part: 'body' }
             }
             return null;
@@ -1268,6 +1397,7 @@
                 const stroke = {
                     type: 'stroke', points: [m], color: look.color, width: look.size, alpha: look.alpha, blend: look.blend, cap: look.cap
                 };
+                saveHistory();
                 items.push(stroke);
                 activeItem = stroke;
                 part = 'draw';
@@ -1279,7 +1409,12 @@
             if (mode === "pan") { startPan(e); return; }
 
             const hitbox = findHitbox(mousePos(e));
-            if (hitbox) { activeItem = hitbox.item; part = hitbox.part; selected = hitbox.item; }
+            if (hitbox) {
+                saveHistory();
+                activeItem = hitbox.item;
+                part = hitbox.part;
+                selected = hitbox.item;
+            }
             else selected = null;
             draw();
         });
@@ -1321,7 +1456,6 @@
                 activeItem.y = m.y;
             }
             draw()
-
         })
 
         window.addEventListener('mouseup', e => {
@@ -1333,6 +1467,7 @@
                 if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
                     const m = mousePos(e);
                     const item = createItem(placing, m.x, m.y);
+                    saveHistory();
                     items.push(item);
                     selected = item;
                     draw();
@@ -1345,9 +1480,17 @@
 
         window.addEventListener('keydown', e => {
             if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
+                saveHistory();
                 items.splice(items.indexOf(selected), 1);
                 selected = null;
                 draw();
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                e.shiftKey? redo():undo();
+            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+                e.preventDefault();
+                redo();
             }
         })
 
@@ -1413,7 +1556,6 @@
                 updateBrush();
             }
         }
-
         document.querySelectorAll('#color-popover .swatch').forEach(btn => {
             btn.addEventListener('click', () => {
                 const color = btn.dataset.color;
@@ -1442,6 +1584,71 @@
         }
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
+
+        const zoomLabel = document.getElementById('zoom-level');
+        const min_zoom = 0.2;
+        const max_zoom = 4.0;
+
+        function setZoom(newZoom, centerX = canvas.width / 2, centerY = canvas.height / 2) {
+            const cl = Math.min(max_zoom, Math.max(min_zoom, newZoom));
+            const wX = (centerX - camera.x) / camera.zoom;
+            const wY = (centerY - camera.y) / camera.zoom;
+            camera.zoom = cl;
+            camera.x = centerX - wX * camera.zoom;
+            camera.y = centerY - wY * camera.zoom;
+
+            zoomLabel.textContent = Math.round(camera.zoom * 100) + '%';
+            updateBrush();
+            draw();
+        }
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const r = canvas.getBoundingClientRect();
+            const factor = e.deltaY < 0 ? 1.1 : 0.9;
+            setZoom(camera.zoom * factor, e.clientX - r.left, e.clientY - r.top);
+        }, { passive: false });
+
+        document.getElementById('zoom-in').addEventListener('click', () => setZoom(camera.zoom + 0.15));
+        document.getElementById('zoom-out').addEventListener('click', () => setZoom(camera.zoom - 0.15));
+        document.getElementById('zoom-level').addEventListener('click', () => setZoom(1));
+
+        document.getElementById('zoom-fit').addEventListener('click', () => {
+            if (items.length === 0) {
+                camera.x = 0;
+                camera.y = 0;
+                setZoom(1);
+                return;
+            }
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            for (const item of items) {
+                if (item.type === 'stroke') {
+                    for (const p of item.points) {
+                        minX = Math.min(minX, p.x);
+                        minY = Math.min(minY, p.y);
+                        maxX = Math.max(maxX, p.x);
+                        maxY = Math.max(maxY, p.y);
+                    }
+                } else {
+                    minX = Math.min(minX, item.x - 150);
+                    minY = Math.min(minY, item.y - 150);
+                    maxX = Math.max(maxX, item.x + 150);
+                    maxY = Math.max(maxY, item.y + 150)
+                }
+            }
+
+            const padding = 120;
+            const cW = Math.max(100, maxX - minX + padding * 2);
+            const cH = Math.max(100, maxY - minY + padding * 2);
+            const fitZoom = Math.min(1.5, Math.max(min_zoom, Math.min(canvas.width / cW, canvas.height / cH)));
+
+            camera.zoom = fitZoom;
+            camera.x = canvas.width / 2 - ((minX + maxX) / 2) * camera.zoom;
+            camera.y = canvas.height / 2 - ((minY + maxY) / 2) * camera.zoom;
+            zoomLabel.textContent = Math.round(camera.zoom * 100) + '%';
+            draw();
+
+        })
 
         draw();
         setMode('select');
