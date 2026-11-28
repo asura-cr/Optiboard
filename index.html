@@ -427,6 +427,24 @@
         cursor: default;
         pointer-events: none;
     }
+
+    .canvas-text-editor {
+        position: fixed;
+        background: transparent;
+        border: 1.5px dashed #2563eb;
+        border-radius: 4px;
+        padding: 4px 6px;
+        margin: 0;
+        outline: none;
+        resize: none;
+        overflow: hidden;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        color: #1f1f1f;
+        line-height: 1.25;
+        min-width: 60px;
+        min-height: 30px;
+        z-index: 150;
+    }
 </style>
 
 <body style="margin:0; display: flex;">
@@ -458,6 +476,12 @@
                     <path
                         d="M12.02 2.77a2.44 2.44 0 1 1 3.46 3.46L14.2 7.5l.08.09a2 2 0 0 1 0 2.82l-1.44 1.44a.5.5 0 0 1-.7-.7l1.44-1.44a1 1 0 0 0 0-1.42l-.09-.08-6.65 6.64a.5.5 0 0 1-.23.14l-4 1a.5.5 0 0 1-.6-.65l1.26-3.75a.5.5 0 0 1 .12-.2l8.62-8.62ZM3.27 16.9c-.02 0-.04-.02-.05-.03l1.35-.34c.53.27 1.18.47 1.93.47.5 0 1.01-.18 1.53-.47.53-.3 1.03-.7 1.53-1.1l.13-.11c.44-.36.9-.74 1.34-1 .47-.27 1.04-.49 1.63-.3.82.28 1.08 1.04 1.32 1.84.05.18.15.36.26.49.11.12.2.15.26.15.19 0 .46-.1.8-.3a9.43 9.43 0 0 0 .93-.62 5.6 5.6 0 0 1 1.1-.55h.03l.14.47-.14-.48a.5.5 0 0 1 .28.96 2.74 2.74 0 0 0-.21.08 4.6 4.6 0 0 0-.92.54l-.7.46a2.7 2.7 0 0 1-1.31.44c-.44 0-.78-.23-1-.49a2.33 2.33 0 0 1-.48-.87c-.26-.87-.41-1.08-.68-1.17-.16-.05-.4-.02-.8.22-.37.21-.77.54-1.23.92l-.12.1c-.5.4-1.06.84-1.66 1.19-.6.34-1.29.6-2.03.6a5.49 5.49 0 0 1-3.23-1.1Z" />
                 </svg></span>
+        </button>
+        <button id="text" class="dock-btn mode-btn" data-mode="text" aria-label="Add Text" title="Add Text">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                    d="M4 3.5c0-.28.22-.5.5-.5h10c.28 0 .5.22.5.5v2a.5.5 0 0 1-1 0V4h-4v12h1.5a.5.5 0 0 1 0 1h-4a.5.5 0 0 1 0-1H9V4H5v1.5a.5.5 0 0 1-1 0v-2Z" />
+            </svg>
         </button>
         <button id="open-items" class="dock-btn" data-target="phytoolbar" aria-label="Items" title="Items/Shapes">
 
@@ -1128,6 +1152,73 @@
             };
         }
 
+        function createTextEditor(worldX, worldY, existingItem = null) {
+            const input = document.createElement('textarea');
+            input.className = 'canvas-text-editor';
+            const fontSize = existingItem ? existingItem.fontSize : 20;
+            input.style.left = (worldX * camera.zoom + camera.x) + 'px';
+            input.style.top = (worldY * camera.zoom + camera.y) + 'px';
+            input.style.fontSize = (fontSize * camera.zoom) + 'px';
+            input.style.color = existingItem ? existingItem.color : '#1f1f1f';
+            input.value = existingItem ? existingItem.text : '';
+            input.rows = 1;
+            document.body.appendChild(input);
+
+            const autoResize = () => {
+                input.style.width = 'auto';
+                input.style.height = 'auto';
+                input.style.width = Math.max(60, input.scrollWidth + 8) + 'px';
+                input.style.height = input.scrollHeight + 'px';
+            };
+            autoResize();
+            input.addEventListener('input', autoResize);
+            setTimeout(() => input.focus(), 0);
+
+            let pushed = false;
+            const push = () => {
+                if (pushed) return;
+                pushed = true;
+                const val = input.value.trim();
+                input.remove();
+
+                if (existingItem) {
+                    if (val) {
+                        saveHistory();
+                        existingItem.text = val;
+                    } else {
+                        saveHistory();
+                        items.splice(items.indexOf(existingItem), 1);
+                        selectedItems.clear();
+                    }
+                } else if (val) {
+                    saveHistory();
+                    const item = {
+                        type: 'text', x: worldX, y: worldY, text: val, fontSize, color: "#1f1f1f"
+                    };
+                    items.push(item);
+                    selectedItems.clear();
+                    selectedItems.add(item);
+                }
+                setMode('select');
+                draw();
+            };
+
+            input.addEventListener('blur', push);
+            input.addEventListener('keydown', e => {
+                e.stopPropagation();
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    push();
+                } else if (e.key === 'Escape') {
+                    pushed = true;
+                    input.remove();
+                    setMode('select');
+                }
+            });
+
+        }
+
+
         function arrowhead(x, y, angle) {
             ctx.beginPath();
             ctx.moveTo(x, y);
@@ -1169,6 +1260,18 @@
                     maxX: item.x + item.w / 2,
                     maxY: item.y + item.h / 2
                 }
+            }
+            if (item.type === 'text') {
+                ctx.font = `${item.fontSize}px "Segoe UI", system-ui, sans-serif`;
+                const lines = item.text.split('\n');
+                const maxW = Math.max(...lines.map(l => ctx.measureText(l).width), 20);
+                const totalH = lines.length * item.fontSize * 1.25;
+                return {
+                    minX: item.x,
+                    minY: item.y,
+                    maxX: item.x + maxW,
+                    maxY: item.y + totalH
+                };
             }
             return {
                 minX: item.x - item.radius * 0.3,
@@ -1312,7 +1415,8 @@
 
                 ctx.fillStyle = item.fill;
                 ctx.strokeStyle = item.stroke;
-                ctx.lineWidth = 'round';
+                ctx.lineWidth = '2';
+                ctx.lineJoin = 'round';
                 ctx.beginPath();
 
                 if (subtype === 'rect') {
@@ -1330,7 +1434,7 @@
                     ctx.moveTo(x, y - hh);
                     ctx.lineTo(x + hw, y);
                     ctx.lineTo(x, y + hh);
-                    ctx.lineTo(x, - hw + y);
+                    ctx.lineTo(x - hw, y);
                     ctx.closePath();
                 } else if (subtype === 'parallelogram') {
                     const skew = w * 0.2;
@@ -1348,13 +1452,21 @@
                     ctx.lineTo(x + hw * 0.15, y + hh * 0.45);
                     ctx.lineTo(x - hw, y + hh * 0.45);
                     ctx.closePath();
-
                 }
 
-                ctx.fill();
-                ctx.stroke();
+            } else if (item.type === 'text') {
+                ctx.font = `${item.fontSize}px "Segoe UI",system-ui,sans-serif`;
+                ctx.fillStyle = item.color;
+                ctx.textBaseline = 'top';
+                const lines = item.text.split('\n');
+                const lineHeight = item.fontSize * 1.25;
+                lines.forEach((line, i) => ctx.fillText(line, item.x, item.y + i * lineHeight));
             }
+
+            ctx.fill();
+            ctx.stroke();
         }
+
 
         function drawDotGrid() {
             const spacing = 30 * camera.zoom;
@@ -1603,6 +1715,9 @@
                 customCursor.innerHTML = PLACE_CURSOR_SVG;
             } else if (isHoveringItem || (activeItem && part != 'draw')) {
                 customCursor.innerHTML = POINTER_SVG;
+            } else if (mode === 'text') {
+                customCursor.innerHTML = `<svg class="fluent-pointer" width="20" height="20" viewBox="0 0 20 20" style="transform: translate(-10px, -10px)"><path d="M7 3h6M10 3v14M7 17h6" stroke="#1f1f1f" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+
             } else {
                 customCursor.innerHTML = SELECT_CURSOR_SVG;
 
@@ -1653,7 +1768,14 @@
                 if (item.type != 'shape') continue;
                 const rx = item.x + item.w / 2, ry = item.y + item.h / 2;
                 if (Math.hypot(m.x - rx, m.y - ry) < grab) return { item, part: 'shape-resize' };
-                if (Math.abs(m.x - item.x) <= item.width / 2 && Math.abs(m.y - item.y) < item.h / 2) return { item, part: 'body' }
+                if (Math.abs(m.x - item.x) <= item.w / 2 && Math.abs(m.y - item.y) < item.h / 2) return { item, part: 'body' }
+            }
+            for (const item of items) {
+                if (item.type !== 'text') continue;
+                const b = getItemBounds(item);
+                if (m.x >= b.minX && m.x <= b.maxX && m.y >= b.minY && m.y <= b.maxY) {
+                    return { item, part: 'body' };
+                }
             }
             return null;
         }
@@ -1685,6 +1807,12 @@
             }
 
             if (mode === "pan") { startPan(e); return; }
+
+            if (mode === 'text') {
+                const m = mousePos(e);
+                createTextEditor(m.x, m.y);
+                return;
+            }
 
             const m = mousePos(e);
             const hitBox = findHitbox(m);
@@ -1785,6 +1913,39 @@
             draw()
         })
 
+        let spaceHeld = false;
+        window.addEventListener('keydown', e => {
+            if ((e.key === 'Delete' || e.key === 'Backspace') && selectedItems.size > 0) {
+                saveHistory();
+                for (let i = items.length - 1; i >= 0; i--) {
+                    if (selectedItems.has(items[i])) items.splice(i, 1);
+                }
+                selectedItems.clear();
+                draw();
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                e.shiftKey ? redo() : undo();
+            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+                e.preventDefault();
+                redo();
+            }
+
+            if (e.code === 'Space' && !spaceHeld && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) {
+                e.preventDefault();
+                spaceHeld = true;
+                canvas.dataset.prevMode = mode;
+                setMode('pan');
+            }
+        });
+
+        window.addEventListener('keyup', e => {
+            if (e.code === 'Space' && spaceHeld) {
+                spaceHeld = false;
+                setMode(canvas.dataset.prevMode || 'select');
+            }
+        });
+
         window.addEventListener('mouseup', e => {
             isPanning = false;
             if (placing) {
@@ -1807,24 +1968,6 @@
             restCursor();
             draw();
 
-        })
-
-        window.addEventListener('keydown', e => {
-            if ((e.key === 'Delete' || e.key === 'Backspace') && selectedItems.size > 0) {
-                saveHistory();
-                for (let i = items.length - 1; i >= 0; i--) {
-                    if (selectedItems.has(items[i])) items.splice(i, 1);
-                }
-                selectedItems.clear();
-                draw();
-            }
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-                e.preventDefault();
-                e.shiftKey ? redo() : undo();
-            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-                e.preventDefault();
-                redo();
-            }
         })
 
         const dockBtns = document.querySelectorAll('.dock-btn[data-target]');
@@ -1866,7 +2009,9 @@
         document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
             setMode(b.dataset.mode);
             document.getElementById('pens').hidden = true;
-            document.getElementById('open-pens').classList.remove('active')
+            document.getElementById('open-pens').classList.remove('active');
+            document.getElementById('phytoolbar').hidden=true;
+            document.getElementById('open-items').classList.remove('active');
         }));
 
         const penColorInput = document.getElementById('penColor');
@@ -1942,6 +2087,18 @@
             const factor = e.deltaY < 0 ? 1.1 : 0.9;
             setZoom(camera.zoom * factor, e.clientX - r.left, e.clientY - r.top);
         }, { passive: false });
+
+        canvas.addEventListener('dblclick', e => {
+            const hitBox = findHitbox(mousePos(e));
+            if (!hitBox) return;
+            if (hitBox.item.type === 'ray') {
+                saveHistory();
+                hitBox.item.angle += Math.PI;
+                draw();
+            } else if (hitBox.item.type === 'text') {
+                createTextEditor(hitBox.item.x, hitBox.item.y, hitBox.item);
+            }
+        });
 
         document.getElementById('zoom-in').addEventListener('click', () => setZoom(camera.zoom + 0.15));
         document.getElementById('zoom-out').addEventListener('click', () => setZoom(camera.zoom - 0.15));
