@@ -59,4 +59,3 @@
     <source media="(prefers-color-scheme: light)" srcset="Light-banner.svg">
     <img alt="OptiBoard" src="dark-mode-banner.svg" width="2000" height="400">
 </picture>
-
