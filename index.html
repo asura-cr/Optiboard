@@ -1453,6 +1453,8 @@
                     ctx.lineTo(x - hw, y + hh * 0.45);
                     ctx.closePath();
                 }
+                ctx.fill();
+                ctx.stroke();
 
             } else if (item.type === 'text') {
                 ctx.font = `${item.fontSize}px "Segoe UI",system-ui,sans-serif`;
@@ -1463,8 +1465,7 @@
                 lines.forEach((line, i) => ctx.fillText(line, item.x, item.y + i * lineHeight));
             }
 
-            ctx.fill();
-            ctx.stroke();
+
         }
 
 
@@ -1931,7 +1932,7 @@
                 redo();
             }
 
-            if (e.code === 'Space' && !spaceHeld && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) {
+            if (e.code === 'Space' && !spaceHeld && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
                 e.preventDefault();
                 spaceHeld = true;
                 canvas.dataset.prevMode = mode;
@@ -2010,7 +2011,7 @@
             setMode(b.dataset.mode);
             document.getElementById('pens').hidden = true;
             document.getElementById('open-pens').classList.remove('active');
-            document.getElementById('phytoolbar').hidden=true;
+            document.getElementById('phytoolbar').hidden = true;
             document.getElementById('open-items').classList.remove('active');
         }));
 
