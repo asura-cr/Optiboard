@@ -35,6 +35,8 @@
 - Infinite Whiteboard
 - Custom cursors
 - Undo/Redo
+- Save as png
+
 
 ## KEYBOARD & MOUSE SHORTCUT
 
@@ -49,4 +51,12 @@
 | **Multi-Select** | Click + Drag on empty canvas (hold `Shift` to add items) |
 | **Delete Selected** | `Delete` or `Backspace` |
 | **Undo / Redo** | `Ctrl + Z` / `Ctrl + Y` (or `Ctrl + Shift + Z`) |
+
+
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="dark-mode-banner.svg">
+    <source media="(prefers-color-scheme: light)" srcset="Light-banner.svg">
+    <img alt="OptiBoard" src="dark-mode-banner.svg" width="2000" height="400">
+</picture>
 
